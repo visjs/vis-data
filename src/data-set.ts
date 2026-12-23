@@ -538,114 +538,47 @@ export class DataSet<
     | FullItem<Item, IdProp>
     | FullItem<Item, IdProp>[]
     | Record<Id, FullItem<Item, IdProp>> {
-    // @TODO: Woudn't it be better to split this into multiple methods?
-
-    // parse the arguments
-    let id: Id | undefined = undefined;
-    let ids: Id[] | undefined = undefined;
-    let options: DataInterfaceGetOptions<Item> | undefined = undefined;
-    if (isId(first)) {
-      // get(id [, options])
-      id = first;
-      options = second;
-    } else if (Array.isArray(first)) {
-      // get(ids [, options])
-      ids = first;
+    const singleId = isId(first);
+    let ids: Id[];
+    let options: DataInterfaceGetOptions<Item> | undefined;
+    if (singleId || Array.isArray(first)) {
+      ids = singleId ? [first] : first;
       options = second;
     } else {
-      // get([, options])
+      ids = [...this._data.keys()];
       options = first;
     }
 
-    // determine the return type
-    const returnType =
-      options && options.returnType === "Object" ? "Object" : "Array";
-    // @TODO: WTF is this? Or am I missing something?
-    // var returnType
-    // if (options && options.returnType) {
-    //   var allowedValues = ['Array', 'Object']
-    //   returnType =
-    //     allowedValues.indexOf(options.returnType) == -1
-    //       ? 'Array'
-    //       : options.returnType
-    // } else {
-    //   returnType = 'Array'
-    // }
-
-    // build options
-    const filter = options && options.filter;
+    const { fields, filter, order, returnType } = options ?? {};
     const items: FullItem<Item, IdProp>[] = [];
-    let item: undefined | FullItem<Item, IdProp> = undefined;
-    let itemIds: undefined | Id[] = undefined;
-    let itemId: undefined | Id = undefined;
 
-    // convert items
-    if (id != null) {
-      // return a single item
-      item = this._data.get(id);
-      if (item && filter && !filter(item)) {
-        item = undefined;
-      }
-    } else if (ids != null) {
-      // return a subset of items
-      for (let i = 0, len = ids.length; i < len; i++) {
-        item = this._data.get(ids[i]);
-        if (item != null && (!filter || filter(item))) {
-          items.push(item);
-        }
-      }
-    } else {
-      // return all items
-      itemIds = [...this._data.keys()];
-      for (let i = 0, len = itemIds.length; i < len; i++) {
-        itemId = itemIds[i];
-        item = this._data.get(itemId);
-        if (item != null && (!filter || filter(item))) {
-          items.push(item);
-        }
+    for (let i = 0, len = ids.length; i < len; i++) {
+      const item = this._data.get(ids[i]);
+      if (item != null && (!filter || filter(item))) {
+        items.push(item);
       }
     }
 
-    // order the results
-    if (options && options.order && id == undefined) {
-      this._sort(items, options.order);
+    if (order && !singleId) {
+      this._sort(items, order);
     }
 
-    // filter fields of the items
-    if (options && options.fields) {
-      const fields = options.fields;
-      if (id != undefined && item != null) {
-        item = this._filterFields(item, fields) as FullItem<Item, IdProp>;
-      } else {
-        for (let i = 0, len = items.length; i < len; i++) {
-          items[i] = this._filterFields(items[i], fields) as FullItem<
-            Item,
-            IdProp
-          >;
-        }
-      }
+    // Read the original id before fields can omit or rename it.
+    if (returnType === "Object") {
+      return Object.fromEntries(
+        items.map(
+          (item) =>
+            [item[this._idProp], this._filterFields(item, fields)] as const,
+        ),
+      );
     }
 
-    // return the results
-    if (returnType == "Object") {
-      const result: Record<string, FullItem<Item, IdProp>> = {};
+    if (fields) {
       for (let i = 0, len = items.length; i < len; i++) {
-        const resultant = items[i];
-        // @TODO: Shoudn't this be this._fieldId?
-        // result[resultant.id] = resultant
-        const id: Id = resultant[this._idProp];
-        result[id] = resultant;
-      }
-      return result;
-    } else {
-      if (id != null) {
-        // a single item
-        return item ?? null;
-      } else {
-        // just return our array
-        return items;
+        items[i] = this._filterFields(items[i], fields);
       }
     }
+    return singleId ? (items[0] ?? null) : items;
   }
 
   /** @inheritDoc */
@@ -724,26 +657,22 @@ export class DataSet<
     callback: (item: Item, id: Id) => void,
     options?: DataInterfaceForEachOptions<Item>,
   ): void {
-    const filter = options && options.filter;
-    const data = this._data;
-    const itemIds = [...data.keys()];
+    const { fields, filter, order } = options ?? {};
 
-    if (options && options.order) {
-      // execute forEach on ordered list
-      const items: FullItem<Item, IdProp>[] = this.get(options);
-
+    if (order) {
+      // Sort full items so the callback still receives the original id.
+      const items = this.get({ filter, order });
       for (let i = 0, len = items.length; i < len; i++) {
         const item = items[i];
-        const id = item[this._idProp];
-        callback(item, id);
+        callback(this._filterFields(item, fields), item[this._idProp]);
       }
     } else {
-      // unordered
+      const itemIds = [...this._data.keys()];
       for (let i = 0, len = itemIds.length; i < len; i++) {
         const id = itemIds[i];
         const item = this._data.get(id);
         if (item != null && (!filter || filter(item))) {
-          callback(item, id);
+          callback(this._filterFields(item, fields), id);
         }
       }
     }
@@ -754,66 +683,43 @@ export class DataSet<
     callback: (item: Item, id: Id) => T,
     options?: DataInterfaceMapOptions<Item, T>,
   ): T[] {
-    const filter = options && options.filter;
+    const { fields, filter, order } = options ?? {};
     const mappedItems: T[] = [];
-    const data = this._data;
-    const itemIds = [...data.keys()];
 
-    // convert and filter items
-    for (let i = 0, len = itemIds.length; i < len; i++) {
-      const id = itemIds[i];
-      const item = this._data.get(id);
-      if (item != null && (!filter || filter(item))) {
+    this.forEach(
+      (item, id): void => {
         mappedItems.push(callback(item, id));
-      }
-    }
+      },
+      { fields, filter },
+    );
 
-    // order items
-    if (options && options.order) {
-      this._sort(mappedItems, options.order);
+    // Sort after mapping because order applies to the callback results.
+    if (order) {
+      this._sort(mappedItems, order);
     }
 
     return mappedItems;
   }
 
-  private _filterFields<K extends string>(item: null, fields: K[]): null;
-  private _filterFields<K extends string>(
-    item: Record<K, unknown>,
-    fields: K[],
-  ): Record<K, unknown>;
-  private _filterFields<K extends string>(
-    item: Record<K, unknown>,
-    fields: K[] | Record<K, string>,
-  ): any;
   /**
    * Filter the fields of an item.
    * @param item - The item whose fields should be filtered.
-   * @param fields - The names of the fields that will be kept.
-   * @typeParam K - Field name type.
-   * @returns The item without any additional fields.
+   * @param fields - Field names to keep or a mapping from source to output names.
+   * @returns The item with only the requested fields.
    */
-  private _filterFields<K extends string>(
-    item: Record<K, unknown> | null,
-    fields: K[] | Record<K, unknown>,
-  ): Record<K, unknown> | null {
-    if (!item) {
-      // item is null
+  private _filterFields<T extends Record<string, unknown> | null>(
+    item: T,
+    fields?: string[] | Record<string, string>,
+  ): T {
+    if (item == null || !fields) {
       return item;
     }
 
-    return (
-      Array.isArray(fields)
-        ? // Use the supplied array
-          fields
-        : // Use the keys of the supplied object
-          (Object.keys(fields) as K[])
-    ).reduce<Record<string, unknown>>(
-      (filteredItem, field): Record<string, unknown> => {
-        filteredItem[field] = item[field];
-        return filteredItem;
-      },
-      {},
-    );
+    const isArray = Array.isArray(fields);
+    const names = isArray ? fields : Object.keys(fields);
+    return Object.fromEntries(
+      names.map((name) => [isArray ? name : fields[name], item[name]] as const),
+    ) as T;
   }
 
   /**
