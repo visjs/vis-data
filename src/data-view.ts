@@ -30,6 +30,8 @@ export interface DataViewOptions<Item, IdProp extends string> {
    * The name of the field containing the id of the items. When data is fetched from a server which uses some specific field to identify items, this field name can be specified in the DataSet using the option `fieldId`. For example [CouchDB](http://couchdb.apache.org/) uses the field `'_id'` to identify documents.
    */
   fieldId?: IdProp;
+  /** Default field names or renames for get, forEach and map. */
+  fields?: string[] | Record<string, string>;
   /** Items can be filtered on specific properties by providing a filter function. A filter function is executed for each of the items in the DataSet, and is called with the item as parameter. The function must return a boolean. All items for which the filter function returns true will be emitted. */
   filter?: (item: Item) => boolean;
 }
@@ -371,6 +373,7 @@ export class DataView<
       }
 
       this._data.forEach(callback, {
+        fields: options?.fields ?? this._options.fields,
         filter: filter,
         order: options && options.order,
       });
@@ -402,6 +405,7 @@ export class DataView<
       }
 
       return this._data.map(callback, {
+        fields: options?.fields ?? this._options.fields,
         filter: filter,
         order: options && options.order,
       });
