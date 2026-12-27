@@ -249,7 +249,7 @@
     "@babel/plugin-proposal-object-rest-spread": "7.20.7",
     "@egjs/hammerjs": "2.0.17",
     "@types/node": "26.6.12",
-    "@vitest/coverage-v8": "2.1.9",
+    "@vitest/coverage-v8": "5.1.2",
     "component-emitter": "2.0.0",
     "git-authors-cli": "1.0.54",
     "husky": "9.1.7",
