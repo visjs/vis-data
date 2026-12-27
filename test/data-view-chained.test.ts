@@ -1,5 +1,4 @@
-import { expect } from "chai";
-import { spy } from "sinon";
+import { describe, it, vi } from "vitest";
 
 import { DataSet, DataView } from "../src/index.ts";
 
@@ -34,75 +33,74 @@ describe("Data view chaining", function (): void {
       filter: (item): boolean => item.whoami % 2 === 0,
     });
 
-    it(".length", function (): void {
-      expect(ds.length, "Data set").to.equal(10);
-      expect(dv1.length, "Data view 1").to.equal(9);
-      expect(dv2.length, "Data view 2").to.equal(4);
-      expect(dv3.length, "Data view 3").to.equal(0);
+    it(".length", function ({ expect }): void {
+      expect(ds.length, "Data set").toBe(10);
+      expect(dv1.length, "Data view 1").toBe(9);
+      expect(dv2.length, "Data view 2").toBe(4);
+      expect(dv3.length, "Data view 3").toBe(0);
     });
 
-    it(".getIds", function (): void {
-      expect(
-        ds.getIds(),
-        "The data set should contain all 10 items.",
-      ).to.deep.equal([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    it(".getIds", function ({ expect }): void {
+      expect(ds.getIds(), "The data set should contain all 10 items.").toEqual([
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+      ]);
       expect(
         dv1.getIds(),
         "The 1st data view should filter item.whoami < 9.",
-      ).to.deep.equal([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      ).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
       expect(
         dv2.getIds(),
         "The 2nd data view should get only odd ids from the 1st data view.",
-      ).to.deep.equal([1, 3, 5, 7]);
+      ).toEqual([1, 3, 5, 7]);
       expect(
         dv3.getIds(),
         "The 3rd data view should get even ids from the 2nd data view (there are none).",
-      ).to.deep.equal([]);
+      ).toEqual([]);
     });
 
-    it(".get", function (): void {
-      expect(ds.get(3), "Data set").to.deep.equal(data[3]);
-      expect(dv1.get(3), "Data view 1").to.deep.equal(data[3]);
-      expect(dv2.get(3), "Data view 2").to.deep.equal(data[3]);
-      expect(dv3.get(3), "Data view 3").to.be.null;
+    it(".get", function ({ expect }): void {
+      expect(ds.get(3), "Data set").toEqual(data[3]);
+      expect(dv1.get(3), "Data view 1").toEqual(data[3]);
+      expect(dv2.get(3), "Data view 2").toEqual(data[3]);
+      expect(dv3.get(3), "Data view 3").toBeNull();
     });
 
-    it(".getDataSet", function (): void {
-      expect(ds.getDataSet(), "Data set").to.equal(ds);
-      expect(dv1.getDataSet(), "Data view 1").to.equal(ds);
-      expect(dv2.getDataSet(), "Data view 2").to.equal(ds);
-      expect(dv3.getDataSet(), "Data view 3").to.equal(ds);
+    it(".getDataSet", function ({ expect }): void {
+      expect(ds.getDataSet(), "Data set").toBe(ds);
+      expect(dv1.getDataSet(), "Data view 1").toBe(ds);
+      expect(dv2.getDataSet(), "Data view 2").toBe(ds);
+      expect(dv3.getDataSet(), "Data view 3").toBe(ds);
     });
 
-    it(".forEach", function (): void {
-      const spyDS = spy();
-      const spyDV1 = spy();
-      const spyDV2 = spy();
-      const spyDV3 = spy();
+    it(".forEach", function ({ expect }): void {
+      const spyDS = vi.fn();
+      const spyDV1 = vi.fn();
+      const spyDV2 = vi.fn();
+      const spyDV3 = vi.fn();
 
       ds.forEach(spyDS);
-      expect(spyDS.callCount, "Data set").to.equal(10);
+      expect(spyDS, "Data set").toHaveBeenCalledTimes(10);
 
       dv1.forEach(spyDV1);
-      expect(spyDV1.callCount, "Data view 1").to.equal(9);
+      expect(spyDV1, "Data view 1").toHaveBeenCalledTimes(9);
 
       dv2.forEach(spyDV2);
-      expect(spyDV2.callCount, "Data view 2").to.equal(4);
+      expect(spyDV2, "Data view 2").toHaveBeenCalledTimes(4);
 
       dv3.forEach(spyDV3);
-      expect(spyDV3.callCount, "Data view 3").to.equal(0);
+      expect(spyDV3, "Data view 3").toHaveBeenCalledTimes(0);
     });
 
-    it(".map", function (): void {
+    it(".map", function ({ expect }): void {
       const convert = (item: Item): string => item.payload.foo;
-      const spyDS = spy(convert);
-      const spyDV1 = spy(convert);
-      const spyDV2 = spy(convert);
-      const spyDV3 = spy(convert);
+      const spyDS = vi.fn(convert);
+      const spyDV1 = vi.fn(convert);
+      const spyDV2 = vi.fn(convert);
+      const spyDV3 = vi.fn(convert);
 
       const dsResult = ds.map(spyDS);
-      expect(spyDS.callCount, "Data set").to.equal(10);
-      expect(dsResult, "Data set").to.deep.equal([
+      expect(spyDS, "Data set").toHaveBeenCalledTimes(10);
+      expect(dsResult, "Data set").toEqual([
         "#0",
         "#1",
         "#2",
@@ -116,8 +114,8 @@ describe("Data view chaining", function (): void {
       ]);
 
       const dv1Result = dv1.map(spyDV1);
-      expect(spyDV1.callCount, "Data view 1").to.equal(9);
-      expect(dv1Result, "Data view 1").to.deep.equal([
+      expect(spyDV1, "Data view 1").toHaveBeenCalledTimes(9);
+      expect(dv1Result, "Data view 1").toEqual([
         "#0",
         "#1",
         "#2",
@@ -130,12 +128,12 @@ describe("Data view chaining", function (): void {
       ]);
 
       const dv2Result = dv2.map(spyDV2);
-      expect(spyDV2.callCount, "Data view 2").to.equal(4);
-      expect(dv2Result, "Data view 2").to.deep.equal(["#1", "#3", "#5", "#7"]);
+      expect(spyDV2, "Data view 2").toHaveBeenCalledTimes(4);
+      expect(dv2Result, "Data view 2").toEqual(["#1", "#3", "#5", "#7"]);
 
       const dv3Result = dv3.map(spyDV3);
-      expect(spyDV3.callCount, "Data view 3").to.equal(0);
-      expect(dv3Result, "Data view 3").to.deep.equal([]);
+      expect(spyDV3, "Data view 3").toHaveBeenCalledTimes(0);
+      expect(dv3Result, "Data view 3").toEqual([]);
     });
   });
 });

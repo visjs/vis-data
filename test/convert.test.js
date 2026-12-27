@@ -1,4 +1,4 @@
-import { expect } from "chai";
+import { describe, it } from "vitest";
 
 import { createNewDataPipeFrom } from "../src/data-pipe.ts";
 import { DataSet } from "../src/data-set.ts";
@@ -12,7 +12,7 @@ const moment = (v) => {
 moment.isMoment = () => false;
 
 describe("Convert replacement from the docs", function () {
-  it("convert", function () {
+  it("convert", function ({ expect }) {
     // --[BEGIN]-- The example code.
 
     // --[BEGIN]-- The original implementation of type coercion.
@@ -267,7 +267,7 @@ describe("Convert replacement from the docs", function () {
 
     // --[END]-- The example code.
 
-    expect(coercedDS.get()).to.deep.equal([
+    expect(coercedDS.get()).toEqual([
       { id: "7", label: "4", date: new Date("2017-09-04") },
       { id: "false", label: "4", date: new Date("2017-10-04") },
       { id: "test", label: "true", date: new Date("2017-11-04") },

@@ -1,4 +1,4 @@
-import { expect } from "chai";
+import { describe, it } from "vitest";
 
 import { DELETE, DataSet } from "../src/index.ts";
 
@@ -25,7 +25,7 @@ interface Item3 {
 
 describe("Data Set", function (): void {
   describe("Update Only", function (): void {
-    it("No id", function (): void {
+    it("No id", function ({ expect }): void {
       const ds = new DataSet<Item1, "whoami">(
         [
           { whoami: 7, foo: "7", bar: true },
@@ -37,30 +37,27 @@ describe("Data Set", function (): void {
 
       expect((): void => {
         ds.updateOnly({ foo: "new", bar: false } as any);
-      }, "Items without ids shouldn’t be allowed during updates.").to.throw();
+      }, "Items without ids shouldn’t be allowed during updates.").toThrow();
 
-      expect(
-        ds.length,
-        "There should be no new items or old missing.",
-      ).to.equal(3);
-      expect(ds.get(7), "Other items should be intact.").to.deep.equal({
+      expect(ds.length, "There should be no new items or old missing.").toBe(3);
+      expect(ds.get(7), "Other items should be intact.").toEqual({
         whoami: 7,
         foo: "7",
         bar: true,
       });
-      expect(ds.get(8), "Other items should be intact.").to.deep.equal({
+      expect(ds.get(8), "Other items should be intact.").toEqual({
         whoami: 8,
         foo: "8",
         bar: false,
       });
-      expect(ds.get(9), "Other items should be intact.").to.deep.equal({
+      expect(ds.get(9), "Other items should be intact.").toEqual({
         whoami: 9,
         foo: "9",
         bar: true,
       });
     });
 
-    it("New id", function (): void {
+    it("New id", function ({ expect }): void {
       const ds = new DataSet<Item1, "whoami">(
         [
           { whoami: 7, foo: "7", bar: true },
@@ -72,31 +69,28 @@ describe("Data Set", function (): void {
 
       expect((): void => {
         ds.updateOnly({ whoami: 1, foo: "new", bar: false });
-      }, "New items shouldn’t be allowed during updates.").to.throw();
+      }, "New items shouldn’t be allowed during updates.").toThrow();
 
-      expect(
-        ds.length,
-        "There should be no new items or old missing.",
-      ).to.equal(3);
-      expect(ds.get(1), "New items shouldn’t be created.").to.be.null;
-      expect(ds.get(7), "Other items should be intact.").to.deep.equal({
+      expect(ds.length, "There should be no new items or old missing.").toBe(3);
+      expect(ds.get(1), "New items shouldn’t be created.").toBeNull();
+      expect(ds.get(7), "Other items should be intact.").toEqual({
         whoami: 7,
         foo: "7",
         bar: true,
       });
-      expect(ds.get(8), "Other items should be intact.").to.deep.equal({
+      expect(ds.get(8), "Other items should be intact.").toEqual({
         whoami: 8,
         foo: "8",
         bar: false,
       });
-      expect(ds.get(9), "Other items should be intact.").to.deep.equal({
+      expect(ds.get(9), "Other items should be intact.").toEqual({
         whoami: 9,
         foo: "9",
         bar: true,
       });
     });
 
-    it("Id only", function (): void {
+    it("Id only", function ({ expect }): void {
       const originalItem8 = { whoami: 8, foo: "8", bar: false };
       const ds = new DataSet<Item1, "whoami">(
         [
@@ -109,11 +103,8 @@ describe("Data Set", function (): void {
 
       ds.updateOnly({ whoami: 8 });
 
-      expect(
-        ds.length,
-        "There should be no new items or old missing.",
-      ).to.equal(3);
-      expect(ds.get(7), "Other items should be intact.").to.deep.equal({
+      expect(ds.length, "There should be no new items or old missing.").toBe(3);
+      expect(ds.get(7), "Other items should be intact.").toEqual({
         whoami: 7,
         foo: "7",
         bar: true,
@@ -121,12 +112,12 @@ describe("Data Set", function (): void {
       expect(
         ds.get(8),
         "There were no other props, nothing should be changed.",
-      ).to.deep.equal({
+      ).toEqual({
         whoami: 8,
         foo: "8",
         bar: false,
       });
-      expect(ds.get(9), "Other items should be intact.").to.deep.equal({
+      expect(ds.get(9), "Other items should be intact.").toEqual({
         whoami: 9,
         foo: "9",
         bar: true,
@@ -134,10 +125,10 @@ describe("Data Set", function (): void {
       expect(
         ds.get(8),
         "Update should not modify the item in place (a new object should be created).",
-      ).to.not.equal(originalItem8);
+      ).not.toBe(originalItem8);
     });
 
-    it("Id and foo", function (): void {
+    it("Id and foo", function ({ expect }): void {
       const originalItem8 = { whoami: 8, foo: "8", bar: false };
       const ds = new DataSet<Item1, "whoami">(
         [
@@ -150,21 +141,18 @@ describe("Data Set", function (): void {
 
       ds.updateOnly({ whoami: 8, foo: "#8" });
 
-      expect(
-        ds.length,
-        "There should be no new items or old missing.",
-      ).to.equal(3);
-      expect(ds.get(7), "Other items should be intact.").to.deep.equal({
+      expect(ds.length, "There should be no new items or old missing.").toBe(3);
+      expect(ds.get(7), "Other items should be intact.").toEqual({
         whoami: 7,
         foo: "7",
         bar: true,
       });
-      expect(ds.get(8), "Only the foo prop should be updated.").to.deep.equal({
+      expect(ds.get(8), "Only the foo prop should be updated.").toEqual({
         whoami: 8,
         foo: "#8",
         bar: false,
       });
-      expect(ds.get(9), "Other items should be intact.").to.deep.equal({
+      expect(ds.get(9), "Other items should be intact.").toEqual({
         whoami: 9,
         foo: "9",
         bar: true,
@@ -172,10 +160,10 @@ describe("Data Set", function (): void {
       expect(
         ds.get(8),
         "Update should not modify the item in place (a new object should be created).",
-      ).to.not.equal(originalItem8);
+      ).not.toBe(originalItem8);
     });
 
-    it("Id and nested props", function (): void {
+    it("Id and nested props", function ({ expect }): void {
       const originalItem8 = { whoami: 8, payload: { foo: "8", bar: false } };
       const ds = new DataSet<Item2, "whoami">(
         [
@@ -188,25 +176,22 @@ describe("Data Set", function (): void {
 
       ds.updateOnly({ whoami: 8, payload: { foo: "#8" } });
 
-      expect(
-        ds.length,
-        "There should be no new items or old missing.",
-      ).to.equal(3);
-      expect(ds.get(7), "Other items should be intact.").to.deep.equal({
+      expect(ds.length, "There should be no new items or old missing.").toBe(3);
+      expect(ds.get(7), "Other items should be intact.").toEqual({
         whoami: 7,
         payload: {
           foo: "7",
           bar: true,
         },
       });
-      expect(ds.get(8), "Only the foo prop should be updated.").to.deep.equal({
+      expect(ds.get(8), "Only the foo prop should be updated.").toEqual({
         whoami: 8,
         payload: {
           foo: "#8",
           bar: false,
         },
       });
-      expect(ds.get(9), "Other items should be intact.").to.deep.equal({
+      expect(ds.get(9), "Other items should be intact.").toEqual({
         whoami: 9,
         payload: {
           foo: "9",
@@ -216,17 +201,17 @@ describe("Data Set", function (): void {
       expect(
         ds.get(8),
         "Update should not modify the item in place (a new object should be created).",
-      ).to.not.equal(originalItem8);
+      ).not.toBe(originalItem8);
     });
 
-    it("Delete props through updateOnly", function (): void {
+    it("Delete props through updateOnly", function ({ expect }): void {
       const ds = new DataSet<Item3, "whoami">(
         [{ whoami: 7, payload: { p1: "7", p2: 7, p3: true } }],
         { fieldId: "whoami" },
       );
 
       ds.updateOnly({ whoami: 7, payload: { p1: DELETE } });
-      expect(ds.get(7), "DELETE should delete properties").to.deep.equal({
+      expect(ds.get(7), "DELETE should delete properties").toStrictEqual({
         whoami: 7,
         payload: {
           p2: 7,
@@ -235,19 +220,19 @@ describe("Data Set", function (): void {
       });
 
       ds.updateOnly({ whoami: 7, payload: { p2: DELETE, p3: DELETE } });
-      expect(ds.get(7), "DELETE should delete properties").to.deep.equal({
+      expect(ds.get(7), "DELETE should delete properties").toStrictEqual({
         whoami: 7,
         payload: {},
       });
 
       ds.updateOnly({ whoami: 7, payload: DELETE });
-      expect(ds.get(7), "DELETE should delete properties").to.deep.equal({
+      expect(ds.get(7), "DELETE should delete properties").toStrictEqual({
         whoami: 7,
       });
     });
   });
 
-  it("Add, clear and readd", function (): void {
+  it("Add, clear and readd", function ({ expect }): void {
     const generateItems = (): Item2[] => [
       { whoami: 7, payload: { foo: "7", bar: true } },
       { whoami: 8, payload: { foo: "8", bar: false } },
@@ -258,24 +243,21 @@ describe("Data Set", function (): void {
 
     ds.add(generateItems());
 
-    expect(ds.get(), "The items should be present before clear").to.deep.equal(
+    expect(ds.get(), "The items should be present before clear").toEqual(
       generateItems(),
     );
 
     ds.clear();
 
-    expect(
-      ds.get(),
-      "The items shouldn't be present after clear",
-    ).to.deep.equal([]);
+    expect(ds.get(), "The items shouldn't be present after clear").toEqual([]);
 
     expect((): void => {
       ds.add(generateItems());
-    }, "It should be possible to add items with the same ids that existed before clear").to.not.throw();
+    }, "It should be possible to add items with the same ids that existed before clear").not.toThrow();
 
     expect(
       ds.get(),
       "The items should be present again since they were readded",
-    ).to.deep.equal(generateItems());
+    ).toEqual(generateItems());
   });
 });

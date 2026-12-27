@@ -1,11 +1,11 @@
-import assert from "node:assert";
+import { describe, it } from "vitest";
 
 import { DataSet } from "../src/index.ts";
 
 const now = new Date();
 
 describe("DataSet", function () {
-  it("should work", function () {
+  it("should work", function ({ expect }) {
     // TODO: improve DataSet tests, split up in one test per function
 
     let data = new DataSet();
@@ -19,17 +19,17 @@ describe("DataSet", function () {
     ]);
 
     const items = data.get();
-    assert.equal(data.length, 4);
-    assert.equal(items.length, 4);
+    expect(data.length).toBe(4);
+    expect(items.length).toBe(4);
     items.forEach(function (item, i) {
       switch (i) {
         case 0:
         case 2:
-          assert.ok(item.start instanceof Date);
+          expect(item.start instanceof Date).toBe(true);
           break;
         case 1:
         case 3:
-          assert.ok(typeof item.start === "string");
+          expect(typeof item.start === "string").toBe(true);
           break;
       }
     });
@@ -39,92 +39,87 @@ describe("DataSet", function () {
       return a.id - b.id;
     };
 
-    assert.deepEqual(
+    expect(
       data
         .get({
           fields: ["id", "content"],
         })
         .toSorted(sort),
-      [
-        { id: 1, content: "Item 1" },
-        { id: 2, content: "Item 2" },
-        { id: 3, content: "Item 3" },
-        { id: 4, content: "Item 4" },
-      ],
-    );
+    ).toEqual([
+      { id: 1, content: "Item 1" },
+      { id: 2, content: "Item 2" },
+      { id: 3, content: "Item 3" },
+      { id: 4, content: "Item 4" },
+    ]);
 
     // convert dates
-    assert.deepEqual(
+    expect(
       data
         .get({
           fields: ["id", "start"],
         })
         .toSorted(sort),
-      [
-        { id: 1, start: now },
-        { id: 2, start: now.toISOString() },
-        { id: 3, start: now },
-        { id: 4, start: `/Date(${now.valueOf()})/` },
-      ],
-    );
+    ).toEqual([
+      { id: 1, start: now },
+      { id: 2, start: now.toISOString() },
+      { id: 3, start: now },
+      { id: 4, start: `/Date(${now.valueOf()})/` },
+    ]);
 
     // get a single item
-    assert.deepEqual(
+    expect(
       data.get(1, {
         fields: ["id", "start"],
       }),
-      {
-        id: 1,
-        start: now,
-      },
-    );
+    ).toEqual({
+      id: 1,
+      start: now,
+    });
 
     // remove an item
     data.remove(2);
-    assert.deepEqual(
+    expect(
       data
         .get({
           fields: ["id"],
         })
         .toSorted(sort),
-      [{ id: 1 }, { id: 3 }, { id: 4 }],
-    );
-    assert.equal(data.length, 3);
+    ).toEqual([{ id: 1 }, { id: 3 }, { id: 4 }]);
+    expect(data.length).toBe(3);
 
     // add an item
     data.add({ id: 5, content: "Item 5", start: now.valueOf() });
-    assert.deepEqual(
+    expect(
       data
         .get({
           fields: ["id"],
         })
         .toSorted(sort),
-      [{ id: 1 }, { id: 3 }, { id: 4 }, { id: 5 }],
-    );
-    assert.equal(data.length, 4);
+    ).toEqual([{ id: 1 }, { id: 3 }, { id: 4 }, { id: 5 }]);
+    expect(data.length).toBe(4);
 
     // update an item
     data.update({ id: 5, content: "changed!" }); // update item (extend existing fields)
-    assert.equal(data.length, 4);
+    expect(data.length).toBe(4);
     data.remove(3); // remove existing item
-    assert.equal(data.length, 3);
+    expect(data.length).toBe(3);
     data.add({ id: 3, other: "bla" }); // add new item
-    assert.equal(data.length, 4);
+    expect(data.length).toBe(4);
     data.update({ id: 6, content: "created!", start: now.valueOf() }); // this item is not yet existing, create it
-    assert.equal(data.length, 5);
-    assert.deepEqual(data.get().toSorted(sort), [
+    expect(data.length).toBe(5);
+    expect(data.get().toSorted(sort)).toEqual([
       { id: 1, content: "Item 1", start: now },
       { id: 3, other: "bla" },
       { id: 4, content: "Item 4", start: `/Date(${now.valueOf()})/` },
       { id: 5, content: "changed!", start: +now },
       { id: 6, content: "created!", start: +now },
     ]);
-    assert.equal(data.length, 5);
+    expect(data.length).toBe(5);
 
     data.clear();
-    assert.equal(data.length, 0);
+    expect(data.length).toBe(0);
 
-    assert.equal(data.get().length, 0);
+    expect(data.get().length).toBe(0);
 
     // test filtering and sorting
     data = new DataSet();
@@ -135,22 +130,22 @@ describe("DataSet", function () {
       { id: 4, age: 27, group: 3 },
     ]);
 
-    assert.deepEqual(data.get({ order: "age" }), [
+    expect(data.get({ order: "age" })).toEqual([
       { id: 3, age: 17, group: 2 },
       { id: 2, age: 25, group: 4 },
       { id: 4, age: 27, group: 3 },
       { id: 1, age: 30, group: 2 },
     ]);
-    assert.deepEqual(data.getIds({ order: "age" }), [3, 2, 4, 1]);
+    expect(data.getIds({ order: "age" })).toEqual([3, 2, 4, 1]);
 
-    assert.deepEqual(data.get({ order: "age", fields: ["id"] }), [
+    expect(data.get({ order: "age", fields: ["id"] })).toEqual([
       { id: 3 },
       { id: 2 },
       { id: 4 },
       { id: 1 },
     ]);
 
-    assert.deepEqual(
+    expect(
       data.get({
         order: "age",
         filter: function (item) {
@@ -158,17 +153,15 @@ describe("DataSet", function () {
         },
         fields: ["id"],
       }),
-      [{ id: 3 }, { id: 1 }],
-    );
-    assert.deepEqual(
+    ).toEqual([{ id: 3 }, { id: 1 }]);
+    expect(
       data.getIds({
         order: "age",
         filter: function (item) {
           return item.group == 2;
         },
       }),
-      [3, 1],
-    );
+    ).toEqual([3, 1]);
 
     data.clear();
 
@@ -176,14 +169,14 @@ describe("DataSet", function () {
     data.add({ content: "Item 1" });
     data.add({ content: "Item 2" });
 
-    assert.notStrictEqual(data.get()[0].id, undefined);
+    expect(data.get()[0].id).not.toBeUndefined();
 
     // create a dataset with initial data
     data = new DataSet([
       { id: 1, content: "Item 1", start: new Date(now.valueOf()) },
       { id: 2, content: "Item 2", start: now.toISOString() },
     ]);
-    assert.deepEqual(data.getIds(), [1, 2]);
+    expect(data.getIds()).toEqual([1, 2]);
 
     // create a dataset with initial data and options
     data = new DataSet(
@@ -193,29 +186,24 @@ describe("DataSet", function () {
       ],
       { fieldId: "_id" },
     );
-    assert.deepEqual(data.getIds(), [1, 2]);
+    expect(data.getIds()).toEqual([1, 2]);
   });
 
-  it("constructor should prevent duplicate ids", function () {
-    assert.throws(
+  it("constructor should prevent duplicate ids", function ({ expect }) {
+    expect(
       () => DataSet([{ id: "duplicate" }, { id: "duplicate" }]),
-      Error,
       "duplicate id throws error",
-    );
+    ).toThrow(Error);
   });
 
-  it("add should prevent duplicate ids", function () {
+  it("add should prevent duplicate ids", function ({ expect }) {
     const dataset = new DataSet([{ id: "duplicate" }]);
-    assert.throws(
-      function () {
-        dataset.add({ id: "duplicate" });
-      },
-      Error,
-      "duplicate id throws error",
-    );
+    expect(function () {
+      dataset.add({ id: "duplicate" });
+    }, "duplicate id throws error").toThrow(Error);
   });
 
-  it("should queue and flush changes", function () {
+  it("should queue and flush changes", function ({ expect }) {
     const options = { queue: true };
     const dataset = new DataSet(
       [
@@ -225,7 +213,7 @@ describe("DataSet", function () {
       options,
     );
 
-    assert.deepEqual(dataset.get(), [
+    expect(dataset.get()).toEqual([
       { id: 1, content: "Item 1" },
       { id: 2, content: "Item 2" },
     ]);
@@ -234,20 +222,22 @@ describe("DataSet", function () {
     dataset.update({ id: 1, content: "Item 1 (updated)" });
     dataset.remove(2);
 
-    assert.deepEqual(dataset.get(), [
+    expect(dataset.get()).toEqual([
       { id: 1, content: "Item 1" },
       { id: 2, content: "Item 2" },
     ]);
 
     dataset.flush();
 
-    assert.deepEqual(dataset.get(), [
+    expect(dataset.get()).toEqual([
       { id: 1, content: "Item 1 (updated)" },
       { id: 3, content: "Item 3" },
     ]);
   });
 
-  it("should queue and flush changes after a timeout", function (done) {
+  it("should queue and flush changes after a timeout", async function ({
+    expect,
+  }) {
     const options = { queue: { delay: 100 } };
     const dataset = new DataSet(
       [
@@ -257,7 +247,7 @@ describe("DataSet", function () {
       options,
     );
 
-    assert.deepEqual(dataset.get(), [
+    expect(dataset.get()).toEqual([
       { id: 1, content: "Item 1" },
       { id: 2, content: "Item 2" },
     ]);
@@ -266,22 +256,20 @@ describe("DataSet", function () {
     dataset.update({ id: 1, content: "Item 1 (updated)" });
     dataset.remove(2);
 
-    assert.deepEqual(dataset.get(), [
+    expect(dataset.get()).toEqual([
       { id: 1, content: "Item 1" },
       { id: 2, content: "Item 2" },
     ]);
 
-    setTimeout(function () {
-      assert.deepEqual(dataset.get(), [
-        { id: 1, content: "Item 1 (updated)" },
-        { id: 3, content: "Item 3" },
-      ]);
+    await new Promise((resolve) => setTimeout(resolve, 200));
 
-      done();
-    }, 200);
+    expect(dataset.get()).toEqual([
+      { id: 1, content: "Item 1 (updated)" },
+      { id: 3, content: "Item 3" },
+    ]);
   });
 
-  it("should remove a queue from the dataset", function () {
+  it("should remove a queue from the dataset", function ({ expect }) {
     const options = { queue: true };
     const dataset = new DataSet(
       [
@@ -291,7 +279,7 @@ describe("DataSet", function () {
       options,
     );
 
-    assert.deepEqual(dataset.get(), [
+    expect(dataset.get()).toEqual([
       { id: 1, content: "Item 1" },
       { id: 2, content: "Item 2" },
     ]);
@@ -300,21 +288,21 @@ describe("DataSet", function () {
     dataset.update({ id: 1, content: "Item 1 (updated)" });
     dataset.remove(2);
 
-    assert.deepEqual(dataset.get(), [
+    expect(dataset.get()).toEqual([
       { id: 1, content: "Item 1" },
       { id: 2, content: "Item 2" },
     ]);
 
     dataset.setOptions({ queue: false }); // remove queue, should flush changes
 
-    assert.deepEqual(dataset.get(), [
+    expect(dataset.get()).toEqual([
       { id: 1, content: "Item 1 (updated)" },
       { id: 3, content: "Item 3" },
     ]);
 
     dataset.add({ id: 4, content: "Item 4" });
 
-    assert.deepEqual(dataset.get(), [
+    expect(dataset.get()).toEqual([
       { id: 1, content: "Item 1 (updated)" },
       { id: 3, content: "Item 3" },
       { id: 4, content: "Item 4" },
@@ -322,132 +310,126 @@ describe("DataSet", function () {
   });
 
   describe("add", function () {
-    it("adds nothing for an empty array", function () {
+    it("adds nothing for an empty array", function ({ expect }) {
       const dataset = new DataSet([]);
       const dataItems = [];
-      assert.equal(dataset.add(dataItems).length, 0);
+      expect(dataset.add(dataItems).length).toBe(0);
     });
 
-    it("adds items of an array", function () {
+    it("adds items of an array", function ({ expect }) {
       const dataset = new DataSet([]);
       const dataItems = [
         { _id: 1, content: "Item 1", start: new Date(now.valueOf()) },
         { _id: 2, content: "Item 2", start: new Date(now.valueOf()) },
       ];
-      assert.equal(dataset.add(dataItems).length, 2);
+      expect(dataset.add(dataItems).length).toBe(2);
     });
 
-    it("adds a single object", function () {
+    it("adds a single object", function ({ expect }) {
       const dataset = new DataSet([]);
       const dataItem = {
         _id: 1,
         content: "Item 1",
         start: new Date(now.valueOf()),
       };
-      assert.equal(dataset.add(dataItem).length, 1);
+      expect(dataset.add(dataItem).length).toBe(1);
     });
 
-    it("throws an error when passed bad datatypes", function () {
+    it("throws an error when passed bad datatypes", function ({ expect }) {
       const dataset = new DataSet([]);
-      assert.throws(
-        function () {
-          dataset.add(null);
-        },
-        Error,
-        "null type throws error",
-      );
-      assert.throws(
-        function () {
-          dataset.add(undefined);
-        },
-        Error,
-        "undefined type throws error",
-      );
+      expect(function () {
+        dataset.add(null);
+      }, "null type throws error").toThrow(Error);
+      expect(function () {
+        dataset.add(undefined);
+      }, "undefined type throws error").toThrow(Error);
     });
 
-    it("throws an error when passed a duplicate id", () => {
+    it("throws an error when passed a duplicate id", function ({ expect }) {
       const dataset = new DataSet([{ id: 1 }, { id: 2 }]);
-      assert.throws(() => {
+      expect(() => {
         (dataset.add([{ id: 3 }, { id: 1 }, { id: 4 }, { id: 5 }]),
           Error,
           "duplicate ids throws error.");
-      });
-      assert.deepStrictEqual(dataset.getIds(), [1, 2]);
+      }).toThrow();
+      expect(dataset.getIds()).toStrictEqual([1, 2]);
     });
   });
 
   describe("setOptions", function () {
-    it("does not update queue when passed an undefined queue", function () {
+    it("does not update queue when passed an undefined queue", function ({
+      expect,
+    }) {
       const dataset = new DataSet([], { queue: true });
 
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
       dataset.add({ id: 1 });
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
 
       dataset.setOptions({ queue: undefined });
 
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
       dataset.add({ id: 2 });
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
 
       dataset.flush();
 
-      assert.equal(dataset.length, 2);
+      expect(dataset.length).toBe(2);
       dataset.add({ id: 3 });
-      assert.equal(dataset.length, 2);
+      expect(dataset.length).toBe(2);
     });
 
-    it("destroys the queue when queue set to false", function () {
+    it("destroys the queue when queue set to false", function ({ expect }) {
       const dataset = new DataSet([], { queue: true });
 
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
       dataset.add({ id: 1 });
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
 
       dataset.setOptions({ queue: false });
 
-      assert.equal(dataset.length, 1);
+      expect(dataset.length).toBe(1);
       dataset.add({ id: 2 });
-      assert.equal(dataset.length, 2);
+      expect(dataset.length).toBe(2);
     });
 
-    it("udpates queue options", function () {
+    it("udpates queue options", function ({ expect }) {
       const dataset = new DataSet([], { queue: true });
 
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
       dataset.add({ id: 1 });
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
 
       dataset.setOptions({ queue: { max: 5 } });
 
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
       dataset.add({ id: 2 });
       dataset.add({ id: 3 });
       dataset.add({ id: 4 });
       dataset.add({ id: 5 });
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
       dataset.add({ id: 6 });
-      assert.equal(dataset.length, 6);
+      expect(dataset.length).toBe(6);
     });
 
-    it("creates new queue given if none is set", function () {
+    it("creates new queue given if none is set", function ({ expect }) {
       const dataset = new DataSet([]);
 
-      assert.equal(dataset.length, 0);
+      expect(dataset.length).toBe(0);
       dataset.add({ id: 1 });
-      assert.equal(dataset.length, 1);
+      expect(dataset.length).toBe(1);
 
       dataset.setOptions({ queue: { max: 5 } });
 
-      assert.equal(dataset.length, 1);
+      expect(dataset.length).toBe(1);
       dataset.add({ id: 2 });
       dataset.add({ id: 3 });
       dataset.add({ id: 4 });
       dataset.add({ id: 5 });
       dataset.add({ id: 6 });
-      assert.equal(dataset.length, 1);
+      expect(dataset.length).toBe(1);
       dataset.add({ id: 7 });
-      assert.equal(dataset.length, 7);
+      expect(dataset.length).toBe(7);
     });
   });
 
@@ -457,7 +439,7 @@ describe("DataSet", function () {
       count++;
     }
 
-    it("fires for put", function () {
+    it("fires for put", function ({ expect }) {
       const dataset = new DataSet([]);
       count = 0;
       // on
@@ -467,7 +449,7 @@ describe("DataSet", function () {
         content: "Item 1",
         start: new Date(now.valueOf()),
       });
-      assert.equal(count, 1);
+      expect(count).toBe(1);
       // off
       dataset.off("add", inc);
       dataset.add({
@@ -475,10 +457,10 @@ describe("DataSet", function () {
         content: "Item 2",
         start: new Date(now.valueOf()),
       });
-      assert.equal(count, 1);
+      expect(count).toBe(1);
     });
 
-    it("fires for remove", function () {
+    it("fires for remove", function ({ expect }) {
       const dataset = new DataSet([]);
       count = 0;
       // on
@@ -489,7 +471,7 @@ describe("DataSet", function () {
         start: new Date(now.valueOf()),
       });
       dataset.remove(id);
-      assert.equal(count, 1);
+      expect(count).toBe(1);
       // off
       dataset.off("remove", inc);
       id = dataset.add({
@@ -498,10 +480,10 @@ describe("DataSet", function () {
         start: new Date(now.valueOf()),
       });
       dataset.remove(id);
-      assert.equal(count, 1);
+      expect(count).toBe(1);
     });
 
-    it("fires for update", function () {
+    it("fires for update", function ({ expect }) {
       const dataset = new DataSet([]);
       count = 0;
       // on
@@ -512,7 +494,7 @@ describe("DataSet", function () {
         start: new Date(now.valueOf()),
       });
       dataset.update({ id: id[0], content: "beep boop" });
-      assert.equal(count, 1);
+      expect(count).toBe(1);
       // off
       dataset.off("update", inc);
       id = dataset.add({
@@ -521,24 +503,24 @@ describe("DataSet", function () {
         start: new Date(now.valueOf()),
       });
       dataset.update({ id: id[0], content: "beep boop" });
-      assert.equal(count, 1);
+      expect(count).toBe(1);
     });
   });
 
   describe("min", function () {
-    it("finds the minimum value", function () {
+    it("finds the minimum value", function ({ expect }) {
       const dataset = new DataSet([{ id: 1 }, { id: 2 }, { id: 3 }]);
       const minValue = dataset.min("id");
-      assert.deepEqual(minValue, { id: 1 });
+      expect(minValue).toEqual({ id: 1 });
     });
 
-    it("returns null for empty dataset", function () {
+    it("returns null for empty dataset", function ({ expect }) {
       const dataset = new DataSet([]);
       const minValue = dataset.min("id");
-      assert.equal(minValue, null);
+      expect(minValue).toBe(null);
     });
 
-    it("handles undefined values", function () {
+    it("handles undefined values", function ({ expect }) {
       const dataset = new DataSet([
         { id: undefined },
         { id: 1 },
@@ -546,34 +528,34 @@ describe("DataSet", function () {
         { id: 3 },
       ]);
       const minValue = dataset.min("id");
-      assert.deepEqual(minValue, { id: 1 });
+      expect(minValue).toEqual({ id: 1 });
     });
 
-    it("handles big values", function () {
+    it("handles big values", function ({ expect }) {
       const dataset = new DataSet([
         { id: 1000000000000001 },
         { id: 1000000000000002 },
         { id: 1000000000000003 },
       ]);
       const minValue = dataset.min("id");
-      assert.deepEqual(minValue, { id: 1000000000000001 });
+      expect(minValue).toEqual({ id: 1000000000000001 });
     });
   });
 
   describe("max", function () {
-    it("finds the maximum value", function () {
+    it("finds the maximum value", function ({ expect }) {
       const dataset = new DataSet([{ id: 1 }, { id: 2 }, { id: 3 }]);
       const maxValue = dataset.max("id");
-      assert.deepEqual(maxValue, { id: 3 });
+      expect(maxValue).toEqual({ id: 3 });
     });
 
-    it("returns null for empty dataset", function () {
+    it("returns null for empty dataset", function ({ expect }) {
       const dataset = new DataSet([]);
       const maxValue = dataset.max("id");
-      assert.equal(maxValue, null);
+      expect(maxValue).toBe(null);
     });
 
-    it("handles undefined values", function () {
+    it("handles undefined values", function ({ expect }) {
       const dataset = new DataSet([
         { id: undefined },
         { id: 1 },
@@ -581,24 +563,24 @@ describe("DataSet", function () {
         { id: 3 },
       ]);
       const maxValue = dataset.max("id");
-      assert.deepEqual(maxValue, { id: 3 });
+      expect(maxValue).toEqual({ id: 3 });
     });
   });
 
   describe("distinct", function () {
-    it("finds distinct values", function () {
+    it("finds distinct values", function ({ expect }) {
       const dataset = new DataSet([{ val: 1 }, { val: 2 }, { val: 3 }]);
       const distinctValues = dataset.distinct("val");
-      assert.deepEqual(distinctValues, [1, 2, 3]);
+      expect(distinctValues).toEqual([1, 2, 3]);
     });
 
-    it("returns empty list for empty dataset", function () {
+    it("returns empty list for empty dataset", function ({ expect }) {
       const dataset = new DataSet([]);
       const distinctValues = dataset.distinct("val");
-      assert.deepEqual(distinctValues, []);
+      expect(distinctValues).toEqual([]);
     });
 
-    it("handles undefined values", function () {
+    it("handles undefined values", function ({ expect }) {
       const dataset = new DataSet([
         { val: undefined },
         { val: 1 },
@@ -606,10 +588,10 @@ describe("DataSet", function () {
         { val: 3 },
       ]);
       const distinctValues = dataset.distinct("val");
-      assert.deepEqual(distinctValues, [1, 2, 3]);
+      expect(distinctValues).toEqual([1, 2, 3]);
     });
 
-    it("handles duplicate values", function () {
+    it("handles duplicate values", function ({ expect }) {
       const dataset = new DataSet([
         { val: 1 },
         { val: 1 },
@@ -617,14 +599,14 @@ describe("DataSet", function () {
         { val: 3 },
       ]);
       const distinctValues = dataset.distinct("val");
-      assert.deepEqual(distinctValues, [1, 2, 3]);
+      expect(distinctValues).toEqual([1, 2, 3]);
     });
   });
 
   describe("getDataSet", function () {
-    it("returns this", function () {
+    it("returns this", function ({ expect }) {
       const dataset = new DataSet([{ val: 1 }, { val: 2 }, { val: 3 }]);
-      assert.equal(dataset, dataset.getDataSet());
+      expect(dataset).toBe(dataset.getDataSet());
     });
   });
 });
