@@ -1,5 +1,4 @@
-import { expect } from "chai";
-import { spy, stub } from "sinon";
+import { describe, it, vi } from "vitest";
 
 import type { Id } from "../src/data-interface.ts";
 import { DataSet, DataStream, DataView } from "../src/index.ts";
@@ -33,7 +32,7 @@ const testStreamAPI = function (
   }): void {
     describe("Reuse", function (): void {
       if (streamCallback) {
-        it("Double iteration", function (): void {
+        it("Double iteration", function ({ expect }): void {
           const { stream } = createDataStream(data);
 
           const stream2 = streamCallback(stream);
@@ -43,14 +42,14 @@ const testStreamAPI = function (
           expect(
             [...stream],
             "The original stream shouldn’t be used up.",
-          ).to.have.lengthOf(data.length);
+          ).toHaveLength(data.length);
           expect(
             second.length,
             "The processed stream shouldn’t be used up.",
-          ).to.equal(first.length);
+          ).toBe(first.length);
         });
 
-        it("Reiteration after data removals", function (): void {
+        it("Reiteration after data removals", function ({ expect }): void {
           const { stream, pop } = createDataStream(data);
           const stream2 = streamCallback(stream);
 
@@ -59,14 +58,14 @@ const testStreamAPI = function (
           for (let i = 0; i < data.length; ++i) {
             pop();
             const curr = [...stream2].length;
-            expect(curr).to.be.most(prev);
+            expect(curr).toBeLessThanOrEqual(prev);
             prev = curr;
           }
 
-          expect(prev).to.be.equal(0);
+          expect(prev).toBe(0);
         });
 
-        it("Reiteration after data update", function (): void {
+        it("Reiteration after data update", function ({ expect }): void {
           const { stream, update, pop } = createDataStream(data);
           const stream2 = streamCallback(stream);
 
@@ -82,10 +81,10 @@ const testStreamAPI = function (
           expect(
             after,
             "If the source is changed the stream should work with the new data.",
-          ).to.not.deep.equal(before);
+          ).not.toEqual(before);
         });
       } else if (valueCallback) {
-        it("Multiple calls on the same stream", function (): void {
+        it("Multiple calls on the same stream", function ({ expect }): void {
           const { stream } = createDataStream(data);
 
           const first = valueCallback(stream);
@@ -94,14 +93,14 @@ const testStreamAPI = function (
           expect(
             [...stream],
             "The original stream shouldn’t be used up.",
-          ).to.have.lengthOf(data.length);
+          ).toHaveLength(data.length);
           expect(
             second,
             "The processed streams should return equal values.",
-          ).to.deep.equal(first);
+          ).toEqual(first);
         });
       } else {
-        it("This should never happen.", function (): void {
+        it("This should never happen.", function ({ expect }): void {
           expect.fail("This is an error in the test spec.");
         });
       }
@@ -110,32 +109,32 @@ const testStreamAPI = function (
 
   describe("Iterator", function (): void {
     describe("Convert to an array", function (): void {
-      it("Empty", function (): void {
+      it("Empty", function ({ expect }): void {
         const { stream } = createDataStream([]);
-        expect([...stream]).to.deep.equal([]);
+        expect([...stream]).toEqual([]);
       });
 
-      it("With data", function (): void {
+      it("With data", function ({ expect }): void {
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
-        expect([...stream]).to.deep.equal([
+        expect([...stream]).toEqual([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
       });
 
-      it("Two times with data", function (): void {
+      it("Two times with data", function ({ expect }): void {
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
-        expect([...stream]).to.deep.equal([
+        expect([...stream]).toEqual([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
-        expect([...stream]).to.deep.equal([
+        expect([...stream]).toEqual([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
@@ -143,17 +142,17 @@ const testStreamAPI = function (
     });
 
     describe("Iterate (for..of)", function (): void {
-      it("Empty", function (): void {
-        const fofSpy = spy();
+      it("Empty", function ({ expect }): void {
+        const fofSpy = vi.fn();
         const { stream } = createDataStream([] as any);
         for (const pair of stream) {
           fofSpy(pair);
         }
-        expect(fofSpy.callCount).to.equal(0);
+        expect(fofSpy).toHaveBeenCalledTimes(0);
       });
 
-      it("With data", function (): void {
-        const fofSpy = spy();
+      it("With data", function ({ expect }): void {
+        const fofSpy = vi.fn();
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
@@ -163,18 +162,16 @@ const testStreamAPI = function (
           fofSpy(pair);
         }
 
-        expect(fofSpy.callCount).to.equal(2);
+        expect(fofSpy).toHaveBeenCalledTimes(2);
 
-        expect(
-          fofSpy.getCalls().map((call): any => call.args[0]),
-        ).to.deep.equal([
+        expect(fofSpy.mock.calls.map((call): any => call[0])).toEqual([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
       });
 
-      it("Two times with data", function (): void {
-        const fofSpy = spy();
+      it("Two times with data", function ({ expect }): void {
+        const fofSpy = vi.fn();
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
@@ -187,11 +184,9 @@ const testStreamAPI = function (
           fofSpy(pair);
         }
 
-        expect(fofSpy.callCount).to.equal(4);
+        expect(fofSpy).toHaveBeenCalledTimes(4);
 
-        expect(
-          fofSpy.getCalls().map((call): any => call.args[0]),
-        ).to.deep.equal([
+        expect(fofSpy.mock.calls.map((call): any => call[0])).toEqual([
           [7, { id: 7 }],
           [10, { id: 10 }],
           [7, { id: 7 }],
@@ -202,7 +197,7 @@ const testStreamAPI = function (
   });
 
   describe("Conversions", function (): void {
-    it("Id Array", function (): void {
+    it("Id Array", function ({ expect }): void {
       const { stream } = createDataStream([
         [3, { id: 3 }],
         [7, { id: 7 }],
@@ -212,15 +207,14 @@ const testStreamAPI = function (
 
       const idArray = stream.toIdArray();
 
-      expect(idArray, "An array should be returned.").to.be.an("array");
-      expect(
-        idArray,
-        "All ids should be included in the array.",
-      ).to.have.lengthOf(4);
-      expect(idArray.toSorted()).to.deep.equal([3, 7, 10, 13].toSorted());
+      expect(Array.isArray(idArray), "An array should be returned.").toBe(true);
+      expect(idArray, "All ids should be included in the array.").toHaveLength(
+        4,
+      );
+      expect(idArray.toSorted()).toEqual([3, 7, 10, 13].toSorted());
     });
 
-    it("Item Array", function (): void {
+    it("Item Array", function ({ expect }): void {
       const { stream } = createDataStream([
         [3, { id: 3 }],
         [7, { id: 7 }],
@@ -230,17 +224,19 @@ const testStreamAPI = function (
 
       const itemArray = stream.toItemArray();
 
-      expect(itemArray, "An array should be returned.").to.be.an("array");
+      expect(Array.isArray(itemArray), "An array should be returned.").toBe(
+        true,
+      );
       expect(
         itemArray,
         "All items should be included in the array.",
-      ).to.have.lengthOf(4);
-      expect(itemArray.toSorted(itemById)).to.deep.equal(
+      ).toHaveLength(4);
+      expect(itemArray.toSorted(itemById)).toEqual(
         [{ id: 3 }, { id: 7 }, { id: 10 }, { id: 13 }].toSorted(itemById),
       );
     });
 
-    it("Entry Array", function (): void {
+    it("Entry Array", function ({ expect }): void {
       const { stream } = createDataStream([
         [3, { id: 3 }],
         [7, { id: 7 }],
@@ -250,12 +246,14 @@ const testStreamAPI = function (
 
       const entryArray = stream.toEntryArray();
 
-      expect(entryArray, "An array should be returned.").to.be.an("array");
+      expect(Array.isArray(entryArray), "An array should be returned.").toBe(
+        true,
+      );
       expect(
         entryArray,
         "All items should be included in the array.",
-      ).to.have.lengthOf(4);
-      expect(entryArray.toSorted(pairById)).to.deep.equal(
+      ).toHaveLength(4);
+      expect(entryArray.toSorted(pairById)).toEqual(
         [
           [3, { id: 3 }],
           [7, { id: 7 }],
@@ -265,7 +263,7 @@ const testStreamAPI = function (
       );
     });
 
-    it("Object map", function (): void {
+    it("Object map", function ({ expect }): void {
       const { stream } = createDataStream([
         [3, { id: 3 }],
         [7, { id: 7 }],
@@ -275,27 +273,26 @@ const testStreamAPI = function (
 
       const map = stream.toObjectMap();
 
-      expect(
-        Object.getPrototypeOf(map),
-        "An object should be returned.",
-      ).to.equal(null);
+      expect(Object.getPrototypeOf(map), "An object should be returned.").toBe(
+        null,
+      );
       expect(
         Object.keys(map),
         "All items should be included in the map.",
-      ).to.have.lengthOf(4);
+      ).toHaveLength(4);
       expect(
         Object.values(map),
         "All items should be included in the map.",
-      ).to.have.lengthOf(4);
-      expect(Object.keys(map).toSorted()).to.deep.equal(
+      ).toHaveLength(4);
+      expect(Object.keys(map).toSorted()).toEqual(
         ["3", "7", "10", "13"].toSorted(),
       );
-      expect(Object.values(map).toSorted(itemById)).to.deep.equal(
+      expect(Object.values(map).toSorted(itemById)).toEqual(
         [{ id: 3 }, { id: 7 }, { id: 10 }, { id: 13 }].toSorted(itemById),
       );
     });
 
-    it("Map", function (): void {
+    it("Map", function ({ expect }): void {
       const { stream } = createDataStream([
         [3, { id: 3 }],
         [7, { id: 7 }],
@@ -305,11 +302,9 @@ const testStreamAPI = function (
 
       const map = stream.toMap();
 
-      expect(map, "A Map instance should be returned.").to.instanceof(Map);
-      expect(map, "All items should be included in the map.").to.have.lengthOf(
-        4,
-      );
-      expect([...map.entries()].toSorted(pairById)).to.deep.equal(
+      expect(map, "A Map instance should be returned.").toBeInstanceOf(Map);
+      expect(map, "All items should be included in the map.").toHaveLength(4);
+      expect([...map.entries()].toSorted(pairById)).toEqual(
         [
           [3, { id: 3 }],
           [7, { id: 7 }],
@@ -319,7 +314,7 @@ const testStreamAPI = function (
       );
     });
 
-    it("Id Set", function (): void {
+    it("Id Set", function ({ expect }): void {
       const { stream } = createDataStream([
         [3, { id: 3 }],
         [7, { id: 7 }],
@@ -329,16 +324,12 @@ const testStreamAPI = function (
 
       const idSet = stream.toIdSet();
 
-      expect(idSet, "A Set instance should be returned.").to.instanceof(Set);
-      expect(idSet, "All ids should be included in the set.").to.have.lengthOf(
-        4,
-      );
-      expect([...idSet.values()].toSorted()).to.deep.equal(
-        [3, 7, 10, 13].toSorted(),
-      );
+      expect(idSet, "A Set instance should be returned.").toBeInstanceOf(Set);
+      expect(idSet, "All ids should be included in the set.").toHaveLength(4);
+      expect([...idSet.values()].toSorted()).toEqual([3, 7, 10, 13].toSorted());
     });
 
-    it("Item Set", function (): void {
+    it("Item Set", function ({ expect }): void {
       const { stream } = createDataStream([
         [3, { id: 3 }],
         [7, { id: 7 }],
@@ -348,12 +339,11 @@ const testStreamAPI = function (
 
       const itemSet = stream.toItemSet();
 
-      expect(itemSet, "A Set instance should be returned.").to.instanceof(Set);
-      expect(
-        itemSet,
-        "All items should be included in the set.",
-      ).to.have.lengthOf(4);
-      expect([...itemSet.values()].toSorted(itemById)).to.deep.equal(
+      expect(itemSet, "A Set instance should be returned.").toBeInstanceOf(Set);
+      expect(itemSet, "All items should be included in the set.").toHaveLength(
+        4,
+      );
+      expect([...itemSet.values()].toSorted(itemById)).toEqual(
         [{ id: 3 }, { id: 7 }, { id: 10 }, { id: 13 }].toSorted(itemById),
       );
     });
@@ -361,7 +351,7 @@ const testStreamAPI = function (
 
   describe("Methods", function (): void {
     describe("Cache", function (): void {
-      it("Simple test", function (): void {
+      it("Simple test", function ({ expect }): void {
         const { stream } = createDataStream([
           [3, { id: 3 }],
           [7, { id: 7 }],
@@ -371,13 +361,13 @@ const testStreamAPI = function (
 
         const cached = stream.cache();
 
-        expect([...stream]).to.deep.equal([
+        expect([...stream]).toEqual([
           [3, { id: 3 }],
           [7, { id: 7 }],
           [10, { id: 10 }],
           [13, { id: 13 }],
         ]);
-        expect([...cached]).to.deep.equal([
+        expect([...cached]).toEqual([
           [3, { id: 3 }],
           [7, { id: 7 }],
           [10, { id: 10 }],
@@ -385,7 +375,7 @@ const testStreamAPI = function (
         ]);
       });
 
-      it("Data removal", function (): void {
+      it("Data removal", function ({ expect }): void {
         const { stream, pop } = createDataStream([
           [3, { id: 3 }],
           [7, { id: 7 }],
@@ -398,8 +388,8 @@ const testStreamAPI = function (
         pop();
         pop();
 
-        expect([...stream]).to.have.lengthOf(2);
-        expect([...cached]).to.deep.equal([
+        expect([...stream]).toHaveLength(2);
+        expect([...cached]).toEqual([
           [3, { id: 3 }],
           [7, { id: 7 }],
           [10, { id: 10 }],
@@ -407,7 +397,7 @@ const testStreamAPI = function (
         ]);
       });
 
-      it("Data update", function (): void {
+      it("Data update", function ({ expect }): void {
         const { stream, update } = createDataStream([
           [3, { id: 3, value: 3 }],
           [7, { id: 7, value: 7 }],
@@ -420,13 +410,13 @@ const testStreamAPI = function (
         update(3, { id: 3, value: -3 });
         update(13, { id: 13, value: -13 });
 
-        expect([...stream]).to.deep.equal([
+        expect([...stream]).toEqual([
           [3, { id: 3, value: -3 }],
           [7, { id: 7, value: 7 }],
           [10, { id: 10, value: 10 }],
           [13, { id: 13, value: -13 }],
         ]);
-        expect([...cached]).to.deep.equal([
+        expect([...cached]).toEqual([
           [3, { id: 3, value: 3 }],
           [7, { id: 7, value: 7 }],
           [10, { id: 10, value: 10 }],
@@ -436,24 +426,36 @@ const testStreamAPI = function (
     });
 
     describe("Distinct", function (): void {
-      it("No items", function (): void {
-        const distinctStub = stub();
-        distinctStub.throws("This should never be called.");
+      it("No items", function ({ expect }): void {
+        const distinctStub = vi.fn((): number => {
+          throw new Error("This should never be called.");
+        });
 
         const { stream } = createDataStream([]);
 
         const result = stream.distinct(distinctStub);
-        expect(result, "Distinct should return a set.").to.be.instanceof(Set);
-        expect([...result]).to.deep.equal([]);
+        expect(result, "Distinct should return a set.").toBeInstanceOf(Set);
+        expect([...result]).toEqual([]);
       });
 
-      it("4 items (2 distinct values)", function (): void {
-        const distinctStub = stub();
-        distinctStub.withArgs({ id: 3, value: 10 }, 3).returns(10);
-        distinctStub.withArgs({ id: 7, value: 7 }, 7).returns(7);
-        distinctStub.withArgs({ id: 10, value: 10 }, 10).returns(10);
-        distinctStub.withArgs({ id: 13, value: 10 }, 13).returns(10);
-        distinctStub.throws("Invalid callback input.");
+      it("4 items (2 distinct values)", function ({ expect }): void {
+        const distinctStub = vi.fn(
+          (item: { id: number; value: number }, id: Id): number => {
+            if (item.id === 3 && item.value === 10 && id === 3) {
+              return 10;
+            }
+            if (item.id === 7 && item.value === 7 && id === 7) {
+              return 7;
+            }
+            if (item.id === 10 && item.value === 10 && id === 10) {
+              return 10;
+            }
+            if (item.id === 13 && item.value === 10 && id === 13) {
+              return 10;
+            }
+            throw new Error("Invalid callback input.");
+          },
+        );
 
         const { stream } = createDataStream([
           [3, { id: 3, value: 10 }],
@@ -463,8 +465,8 @@ const testStreamAPI = function (
         ]);
 
         const result = stream.distinct(distinctStub);
-        expect(result, "Distinct should return a set.").to.be.instanceof(Set);
-        expect([...result].toSorted()).to.deep.equal([7, 10].toSorted());
+        expect(result, "Distinct should return a set.").toBeInstanceOf(Set);
+        expect([...result].toSorted()).toEqual([7, 10].toSorted());
       });
 
       testReuse({
@@ -481,11 +483,16 @@ const testStreamAPI = function (
     });
 
     describe("Filter", function (): void {
-      it("Simple test", function (): void {
-        const filterStub = stub();
-        filterStub.withArgs({ id: 7 }, 7).returns(true);
-        filterStub.withArgs({ id: 10 }, 10).returns(false);
-        filterStub.throws("Invalid callback input.");
+      it("Simple test", function ({ expect }): void {
+        const filterStub = vi.fn((item: { id: number }, id: Id): boolean => {
+          if (item.id === 7 && id === 7) {
+            return true;
+          }
+          if (item.id === 10 && id === 10) {
+            return false;
+          }
+          throw new Error("Invalid callback input.");
+        });
 
         const { stream } = createDataStream([
           [7, { id: 7 }],
@@ -493,7 +500,7 @@ const testStreamAPI = function (
         ]);
 
         // oxlint-disable-next-line unicorn/no-useless-spread -- This file a false positive on DataStream, not arrays
-        expect([...stream.filter(filterStub)]).to.deep.equal([[7, { id: 7 }]]);
+        expect([...stream.filter(filterStub)]).toEqual([[7, { id: 7 }]]);
       });
 
       testReuse({
@@ -510,8 +517,8 @@ const testStreamAPI = function (
     });
 
     describe("For Each", function (): void {
-      it("Simple test", function (): void {
-        const forEachSpy = spy();
+      it("Simple test", function ({ expect }): void {
+        const forEachSpy = vi.fn();
 
         const { stream } = createDataStream([
           [7, { id: 7 }],
@@ -519,9 +526,7 @@ const testStreamAPI = function (
         ]);
         stream.forEach(forEachSpy);
 
-        expect(
-          forEachSpy.getCalls().map((call): any => call.args),
-        ).to.deep.equal([
+        expect(forEachSpy.mock.calls).toEqual([
           [{ id: 7 }, 7],
           [{ id: 10 }, 10],
         ]);
@@ -535,21 +540,21 @@ const testStreamAPI = function (
           [6, { id: 6 }],
         ],
         valueCallback: (stream): any => {
-          const forEachSpy = spy();
+          const forEachSpy = vi.fn();
           stream.forEach(forEachSpy);
-          return forEachSpy.callCount;
+          return forEachSpy.mock.calls.length;
         },
       });
     });
 
     describe("Keys (Get Ids)", function (): void {
-      it("Simple test", function (): void {
+      it("Simple test", function ({ expect }): void {
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
 
-        expect([...stream.keys()]).to.deep.equal([7, 10]);
+        expect([...stream.keys()]).toEqual([7, 10]);
       });
 
       testReuse({
@@ -564,13 +569,13 @@ const testStreamAPI = function (
     });
 
     describe("Values (Get Items)", function (): void {
-      it("Simple test", function (): void {
+      it("Simple test", function ({ expect }): void {
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
 
-        expect([...stream.values()]).to.deep.equal([{ id: 7 }, { id: 10 }]);
+        expect([...stream.values()]).toEqual([{ id: 7 }, { id: 10 }]);
       });
 
       testReuse({
@@ -586,11 +591,16 @@ const testStreamAPI = function (
     });
 
     describe("Map", function (): void {
-      it("Simple test", function (): void {
-        const mapStub = stub();
-        mapStub.withArgs({ id: 7 }, 7).returns(7);
-        mapStub.withArgs({ id: 10 }, 10).returns(10);
-        mapStub.throws("Invalid callback input.");
+      it("Simple test", function ({ expect }): void {
+        const mapStub = vi.fn((item: { id: number }, id: Id): number => {
+          if (item.id === 7 && id === 7) {
+            return 7;
+          }
+          if (item.id === 10 && id === 10) {
+            return 10;
+          }
+          throw new Error("Invalid callback input.");
+        });
 
         const { stream } = createDataStream([
           [7, { id: 7 }],
@@ -598,7 +608,7 @@ const testStreamAPI = function (
         ]);
 
         // oxlint-disable-next-line unicorn/no-useless-spread -- This file a false positive on DataStream, not arrays
-        expect([...stream.map(mapStub)]).to.deep.equal([
+        expect([...stream.map(mapStub)]).toEqual([
           [7, 7],
           [10, 10],
         ]);
@@ -618,27 +628,33 @@ const testStreamAPI = function (
     });
 
     describe("Max", function (): void {
-      it("No items", function (): void {
-        const maxStub = stub();
-        maxStub.throws("This should never be called.");
+      it("No items", function ({ expect }): void {
+        const maxStub = vi.fn((): number => {
+          throw new Error("This should never be called.");
+        });
 
         const { stream } = createDataStream([]);
 
-        expect(stream.max(maxStub)).to.equal(null);
+        expect(stream.max(maxStub)).toBe(null);
       });
 
-      it("2 items", function (): void {
-        const maxStub = stub();
-        maxStub.withArgs({ id: 7 }, 7).returns(7);
-        maxStub.withArgs({ id: 10 }, 10).returns(10);
-        maxStub.throws("Invalid callback input.");
+      it("2 items", function ({ expect }): void {
+        const maxStub = vi.fn((item: { id: number }, id: Id): number => {
+          if (item.id === 7 && id === 7) {
+            return 7;
+          }
+          if (item.id === 10 && id === 10) {
+            return 10;
+          }
+          throw new Error("Invalid callback input.");
+        });
 
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
 
-        expect(stream.max(maxStub)).to.deep.equal({ id: 10 });
+        expect(stream.max(maxStub)).toEqual({ id: 10 });
       });
 
       testReuse({
@@ -655,27 +671,33 @@ const testStreamAPI = function (
     });
 
     describe("Min", function (): void {
-      it("No items", function (): void {
-        const minStub = stub();
-        minStub.throws("This should never be called.");
+      it("No items", function ({ expect }): void {
+        const minStub = vi.fn((): number => {
+          throw new Error("This should never be called.");
+        });
 
         const { stream } = createDataStream([]);
 
-        expect(stream.min(minStub)).to.equal(null);
+        expect(stream.min(minStub)).toBe(null);
       });
 
-      it("2 items", function (): void {
-        const minStub = stub();
-        minStub.withArgs({ id: 7 }, 7).returns(7);
-        minStub.withArgs({ id: 10 }, 10).returns(10);
-        minStub.throws("Invalid callback input.");
+      it("2 items", function ({ expect }): void {
+        const minStub = vi.fn((item: { id: number }, id: Id): number => {
+          if (item.id === 7 && id === 7) {
+            return 7;
+          }
+          if (item.id === 10 && id === 10) {
+            return 10;
+          }
+          throw new Error("Invalid callback input.");
+        });
 
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
 
-        expect(stream.min(minStub)).to.deep.equal({ id: 7 });
+        expect(stream.min(minStub)).toEqual({ id: 7 });
       });
 
       testReuse({
@@ -692,18 +714,25 @@ const testStreamAPI = function (
     });
 
     describe("Reduce", function (): void {
-      it("Simple test", function (): void {
-        const reduceStub = stub();
-        reduceStub.withArgs(0, { id: 7 }, 7).returns(1);
-        reduceStub.withArgs(1, { id: 10 }, 10).returns(2);
-        reduceStub.throws("Invalid callback input.");
+      it("Simple test", function ({ expect }): void {
+        const reduceStub = vi.fn(
+          (accumulator: number, item: { id: number }, id: Id): number => {
+            if (accumulator === 0 && item.id === 7 && id === 7) {
+              return 1;
+            }
+            if (accumulator === 1 && item.id === 10 && id === 10) {
+              return 2;
+            }
+            throw new Error("Invalid callback input.");
+          },
+        );
 
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
         ]);
 
-        expect(stream.reduce(reduceStub, 0)).to.equal(2);
+        expect(stream.reduce(reduceStub, 0)).toBe(2);
       });
 
       testReuse({
@@ -720,20 +749,20 @@ const testStreamAPI = function (
     });
 
     describe("Sort", function (): void {
-      it("No items", function (): void {
-        const sortSpy = spy();
+      it("No items", function ({ expect }): void {
+        const sortSpy = vi.fn();
 
         const { stream } = createDataStream([]);
 
         // oxlint-disable-next-line unicorn/no-array-sort -- This file a false positive on DataStream, not arrays
-        expect([...stream.sort(sortSpy)]).to.deep.equal([]);
+        expect([...stream.sort(sortSpy)]).toEqual([]);
         expect(
-          sortSpy.callCount,
+          sortSpy,
           "There are no items, so the callback shouldn‘t be called.",
-        ).to.equal(0);
+        ).toHaveBeenCalledTimes(0);
       });
 
-      it("8 sorted items", function (): void {
+      it("8 sorted items", function ({ expect }): void {
         const { stream } = createDataStream([
           [1, { id: 1 }],
           [2, { id: 2 }],
@@ -748,7 +777,7 @@ const testStreamAPI = function (
         expect(
           // oxlint-disable-next-line unicorn/no-array-sort -- This file a false positive on DataStream, not arrays
           [...stream.sort((_a, _b, idA, idB): number => +idA - +idB)],
-        ).to.deep.equal([
+        ).toEqual([
           [1, { id: 1 }],
           [2, { id: 2 }],
           [3, { id: 3 }],
@@ -760,7 +789,7 @@ const testStreamAPI = function (
         ]);
       });
 
-      it("14 unsorted items", function (): void {
+      it("14 unsorted items", function ({ expect }): void {
         const { stream } = createDataStream([
           [1, { value: Math.PI, id: 1 }],
           [12, { value: 0, id: 12 }],
@@ -783,7 +812,7 @@ const testStreamAPI = function (
           ...stream.sort(
             (a, b, idA, idB): number => a.value - b.value || +idA - +idB,
           ),
-        ]).to.deep.equal([
+        ]).toEqual([
           [10, { value: Number.MIN_SAFE_INTEGER, id: 10 }],
           [4, { value: -12, id: 4 }],
           [11, { value: 0, id: 11 }],
@@ -817,12 +846,7 @@ const testStreamAPI = function (
   });
 
   describe("Combinations", function (): void {
-    it("Filter → Map → Reduce", function (): void {
-      const reduceStub = stub();
-      reduceStub.withArgs(0, { id: 7 }, 7).returns(1);
-      reduceStub.withArgs(1, { id: 10 }, 10).returns(2);
-      reduceStub.throws("Invalid callback input.");
-
+    it("Filter → Map → Reduce", function ({ expect }): void {
       const { stream } = createDataStream([
         [7, { id: 7 }],
         [13, { id: 13 }],
@@ -834,7 +858,7 @@ const testStreamAPI = function (
         .map((item): number => item.id)
         .reduce((acc, val): number => acc + val, 0);
 
-      expect(filteredSum).to.equal(23);
+      expect(filteredSum).toBe(23);
     });
 
     testReuse({

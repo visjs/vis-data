@@ -1,9 +1,15 @@
-import assert from "node:assert";
+import { describe, it } from "vitest";
 
 import { Queue } from "../src/index.ts";
 
+function sleep(ms) {
+  return new Promise(function (resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
 describe("Queue", function () {
-  it("queue actions", function () {
+  it("queue actions", function ({ expect }) {
     const queue = new Queue();
 
     let count = 0;
@@ -12,13 +18,13 @@ describe("Queue", function () {
     }
 
     queue.queue(inc);
-    assert.equal(count, 0);
+    expect(count).toBe(0);
 
     queue.flush();
-    assert.equal(count, 1);
+    expect(count).toBe(1);
   });
 
-  it("queue actions with a delay", function (done) {
+  it("queue actions with a delay", async function ({ expect }) {
     const queue = new Queue({ delay: 25 });
 
     let count = 0;
@@ -27,16 +33,13 @@ describe("Queue", function () {
     }
 
     queue.queue(inc);
-    assert.equal(count, 0);
+    expect(count).toBe(0);
 
-    setTimeout(function () {
-      assert.equal(count, 1);
-
-      done();
-    }, 50);
+    await sleep(50);
+    expect(count).toBe(1);
   });
 
-  it("queue multiple actions with a delay", function (done) {
+  it("queue multiple actions with a delay", async function ({ expect }) {
     const queue = new Queue({ delay: 100 });
 
     let count = 0;
@@ -45,26 +48,22 @@ describe("Queue", function () {
     }
 
     queue.queue(inc);
-    assert.equal(count, 0);
+    expect(count).toBe(0);
 
-    setTimeout(function () {
-      queue.queue(inc);
-      assert.equal(count, 0);
+    await sleep(50);
 
-      // flush should now occur after 100 ms from now, lets test after 75 and 125 ms
-      setTimeout(function () {
-        assert.equal(count, 0);
+    queue.queue(inc);
+    expect(count).toBe(0);
 
-        setTimeout(function () {
-          assert.equal(count, 2);
+    // flush should now occur after 100 ms from now, lets test after 75 and 125 ms
+    await sleep(75);
+    expect(count).toBe(0);
 
-          done();
-        }, 50);
-      }, 75);
-    }, 50);
+    await sleep(50);
+    expect(count).toBe(2);
   });
 
-  it("flush when the configured maximum is exceeded", function () {
+  it("flush when the configured maximum is exceeded", function ({ expect }) {
     const queue = new Queue({ max: 4 });
 
     let count = 0;
@@ -74,15 +73,15 @@ describe("Queue", function () {
 
     queue.queue(inc);
     queue.queue(inc);
-    assert.equal(count, 0);
+    expect(count).toBe(0);
 
     queue.queue(inc);
     queue.queue(inc);
     queue.queue(inc);
-    assert.equal(count, 5);
+    expect(count).toBe(5);
   });
 
-  it("queue actions with args", function () {
+  it("queue actions with args", function ({ expect }) {
     const queue = new Queue();
 
     let count = 0;
@@ -91,13 +90,13 @@ describe("Queue", function () {
     }
 
     queue.queue({ fn: add, args: [2] });
-    assert.equal(count, 0);
+    expect(count).toBe(0);
 
     queue.flush();
-    assert.equal(count, 2);
+    expect(count).toBe(2);
   });
 
-  it("queue actions with args and context", function () {
+  it("queue actions with args and context", function ({ expect }) {
     const queue = new Queue();
 
     const obj = {
@@ -108,13 +107,13 @@ describe("Queue", function () {
     };
 
     queue.queue({ context: obj, fn: obj.add, args: [2] });
-    assert.equal(obj.count, 0);
+    expect(obj.count).toBe(0);
 
     queue.flush();
-    assert.equal(obj.count, 2);
+    expect(obj.count).toBe(2);
   });
 
-  it("replace functions on an object", function () {
+  it("replace functions on an object", function ({ expect }) {
     const queue = new Queue();
 
     const obj = {
@@ -127,13 +126,13 @@ describe("Queue", function () {
     queue.replace(obj, "add");
 
     obj.add(3);
-    assert.equal(obj.count, 0);
+    expect(obj.count).toBe(0);
 
     queue.flush();
-    assert.equal(obj.count, 3);
+    expect(obj.count).toBe(3);
   });
 
-  it("extend an object", function () {
+  it("extend an object", function ({ expect }) {
     const obj = {
       count: 0,
       add: function (value) {
@@ -148,40 +147,40 @@ describe("Queue", function () {
 
     obj.add(3);
     obj.subtract(1);
-    assert.equal(obj.count, 0);
+    expect(obj.count).toBe(0);
 
     obj.flush();
-    assert.equal(obj.count, 2);
+    expect(obj.count).toBe(2);
   });
 
-  it("set options in constructor", function () {
+  it("set options in constructor", function ({ expect }) {
     const queue = new Queue({ delay: 3, max: 5 });
-    assert.equal(queue.delay, 3);
-    assert.equal(queue.max, 5);
+    expect(queue.delay).toBe(3);
+    expect(queue.max).toBe(5);
   });
 
-  it("set options explicitly", function () {
+  it("set options explicitly", function ({ expect }) {
     const queue = new Queue();
     queue.setOptions({ delay: 3, max: 5 });
-    assert.equal(queue.delay, 3);
-    assert.equal(queue.max, 5);
+    expect(queue.delay).toBe(3);
+    expect(queue.max).toBe(5);
   });
 
-  it("set option delay", function () {
+  it("set option delay", function ({ expect }) {
     const queue = new Queue();
     queue.setOptions({ delay: 3 });
-    assert.equal(queue.delay, 3);
-    assert.equal(queue.max, Infinity);
+    expect(queue.delay).toBe(3);
+    expect(queue.max).toBe(Infinity);
   });
 
-  it("set option max", function () {
+  it("set option max", function ({ expect }) {
     const queue = new Queue();
     queue.setOptions({ max: 5 });
-    assert.equal(queue.delay, null);
-    assert.equal(queue.max, 5);
+    expect(queue.delay).toBeNull();
+    expect(queue.max).toBe(5);
   });
 
-  it("destroy flushes the queue", function () {
+  it("destroy flushes the queue", function ({ expect }) {
     const queue = new Queue({ max: 4 });
 
     let count = 0;
@@ -190,10 +189,10 @@ describe("Queue", function () {
     }
     queue.queue(inc);
     queue.destroy();
-    assert.equal(count, 1);
+    expect(count).toBe(1);
   });
 
-  it("destroy removes extensions", function () {
+  it("destroy removes extensions", function ({ expect }) {
     const obj = {
       count: 0,
       add: function (value) {
@@ -206,6 +205,6 @@ describe("Queue", function () {
 
     const queue = Queue.extend(obj, { replace: ["add", "subtract"] });
     queue.destroy();
-    assert.equal(queue._extended, null);
+    expect(queue._extended).toBeNull();
   });
 });

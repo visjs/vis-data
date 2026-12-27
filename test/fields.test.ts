@@ -1,5 +1,4 @@
-import { expect } from "chai";
-import { spy } from "sinon";
+import { describe, it, vi } from "vitest";
 
 import { DataSet, DataView } from "../src/index.ts";
 
@@ -13,72 +12,84 @@ describe("Field selection", function (): void {
   describe("get", function (): void {
     const fields = { v: "value" };
 
-    it("filters and sorts original items before renaming fields", function (): void {
+    it("filters and sorts original items before renaming fields", function ({
+      expect,
+    }): void {
       expect(
         ds.get({ fields, filter: (item) => item.group === "a", order: "v" }),
-      ).to.deep.equal([{ value: 1 }, { value: 3 }]);
-      expect(ds.get(1)).to.deep.equal({ id: 1, v: 3, group: "a" });
+      ).toEqual([{ value: 1 }, { value: 3 }]);
+      expect(ds.get(1)).toEqual({ id: 1, v: 3, group: "a" });
     });
 
-    it("renames fields for a single id and keeps missing fields", function (): void {
+    it("renames fields for a single id and keeps missing fields", function ({
+      expect,
+    }): void {
       expect(
         ds.get(1, { fields: { v: "value", missing: "other" } }),
-      ).to.deep.equal({
+      ).toStrictEqual({
         value: 3,
         other: undefined,
       });
-      expect(ds.get(1, { fields: ["missing"] })).to.deep.equal({
+      expect(ds.get(1, { fields: ["missing"] })).toStrictEqual({
         missing: undefined,
       });
-      expect(ds.get(99, { fields })).to.be.null;
+      expect(ds.get(99, { fields })).toBeNull();
     });
 
-    it("renames fields for requested ids in order, skipping missing ids", function (): void {
-      expect(ds.get([2, 99, 1], { fields })).to.deep.equal([
+    it("renames fields for requested ids in order, skipping missing ids", function ({
+      expect,
+    }): void {
+      expect(ds.get([2, 99, 1], { fields })).toEqual([
         { value: 1 },
         { value: 3 },
       ]);
     });
 
-    it("keys object results by the original ids when omitted", function (): void {
+    it("keys object results by the original ids when omitted", function ({
+      expect,
+    }): void {
       const options = { fields: ["v"], returnType: "Object" as const };
-      expect(ds.get(options)).to.deep.equal({
+      expect(ds.get(options)).toEqual({
         1: { v: 3 },
         2: { v: 1 },
         3: { v: 2 },
       });
-      expect(ds.get([2, 99, 1], options)).to.deep.equal({
+      expect(ds.get([2, 99, 1], options)).toEqual({
         1: { v: 3 },
         2: { v: 1 },
       });
-      expect(ds.get(1, options)).to.deep.equal({ 1: { v: 3 } });
+      expect(ds.get(1, options)).toEqual({ 1: { v: 3 } });
     });
 
-    it("keeps the original keys even when another field becomes id", function (): void {
+    it("keeps the original keys even when another field becomes id", function ({
+      expect,
+    }): void {
       const options = {
         fields: { id: "key", v: "id" },
         returnType: "Object" as const,
       };
-      expect(ds.get(options)).to.deep.equal({
+      expect(ds.get(options)).toEqual({
         1: { key: 1, id: 3 },
         2: { key: 2, id: 1 },
         3: { key: 3, id: 2 },
       });
-      expect(ds.get([2, 3], options)).to.deep.equal({
+      expect(ds.get([2, 3], options)).toEqual({
         2: { key: 2, id: 1 },
         3: { key: 3, id: 2 },
       });
-      expect(ds.get(2, options)).to.deep.equal({ 2: { key: 2, id: 1 } });
+      expect(ds.get(2, options)).toEqual({ 2: { key: 2, id: 1 } });
     });
 
-    it("returns zero or one entry for a single id in object mode", function (): void {
-      expect(ds.get(1, { returnType: "Object" })).to.deep.equal({
+    it("returns zero or one entry for a single id in object mode", function ({
+      expect,
+    }): void {
+      expect(ds.get(1, { returnType: "Object" })).toEqual({
         1: ds.get(1),
       });
-      expect(ds.get(99, { fields, returnType: "Object" })).to.deep.equal({});
+      expect(ds.get(99, { fields, returnType: "Object" })).toEqual({});
       expect(
         ds.get(1, { fields, returnType: "Object", filter: () => false }),
-      ).to.deep.equal({});
+      ).toEqual({});
     });
   });
 
@@ -92,45 +103,53 @@ describe("Field selection", function (): void {
     },
   ]) {
     describe(JSON.stringify(fields), function (): void {
-      it("map passes selected fields to the callback", function (): void {
-        expect(ds.map((item) => item, { fields })).to.deep.equal([
+      it("map passes selected fields to the callback", function ({
+        expect,
+      }): void {
+        expect(ds.map((item) => item, { fields })).toEqual([
           first,
           second,
           third,
         ]);
       });
 
-      it("map filters originals and orders mapped results", function (): void {
+      it("map filters originals and orders mapped results", function ({
+        expect,
+      }): void {
         expect(
           ds.map((item, id) => ({ item, rank: -Number(id) }), {
             fields,
             filter: (item) => item.group === "a",
             order: "rank",
           }),
-        ).to.deep.equal([
+        ).toEqual([
           { item: second, rank: -2 },
           { item: first, rank: -1 },
         ]);
       });
 
-      it("forEach passes selected fields and original ids", function (): void {
-        const callback = spy();
+      it("forEach passes selected fields and original ids", function ({
+        expect,
+      }): void {
+        const callback = vi.fn();
         ds.forEach(callback, { fields });
-        expect(callback.args).to.deep.equal([
+        expect(callback.mock.calls).toEqual([
           [first, 1],
           [second, 2],
           [third, 3],
         ]);
       });
 
-      it("forEach filters and orders originals before selecting fields", function (): void {
-        const callback = spy();
+      it("forEach filters and orders originals before selecting fields", function ({
+        expect,
+      }): void {
+        const callback = vi.fn();
         ds.forEach(callback, {
           fields,
           filter: (item) => item.group === "a",
           order: (a, b) => b.id - a.id,
         });
-        expect(callback.args).to.deep.equal([
+        expect(callback.mock.calls).toEqual([
           [second, 2],
           [first, 1],
         ]);
@@ -138,7 +157,9 @@ describe("Field selection", function (): void {
     });
   }
 
-  it("uses a custom fieldId for object keys and callback ids", function (): void {
+  it("uses a custom fieldId for object keys and callback ids", function ({
+    expect,
+  }): void {
     const data = new DataSet(
       [
         { key: "a", v: 3 },
@@ -147,19 +168,17 @@ describe("Field selection", function (): void {
       { fieldId: "key" },
     );
     const fields = { key: "name", v: "value" };
-    expect(data.get({ fields, returnType: "Object" })).to.deep.equal({
+    expect(data.get({ fields, returnType: "Object" })).toEqual({
       a: { name: "a", value: 3 },
       b: { name: "b", value: 1 },
     });
-    expect(data.map((item, id) => [item, id], { fields: ["v"] })).to.deep.equal(
-      [
-        [{ v: 3 }, "a"],
-        [{ v: 1 }, "b"],
-      ],
-    );
-    const callback = spy();
+    expect(data.map((item, id) => [item, id], { fields: ["v"] })).toEqual([
+      [{ v: 3 }, "a"],
+      [{ v: 1 }, "b"],
+    ]);
+    const callback = vi.fn();
     data.forEach(callback, { fields, order: "v" });
-    expect(callback.args).to.deep.equal([
+    expect(callback.mock.calls).toEqual([
       [{ name: "b", value: 1 }, "b"],
       [{ name: "a", value: 3 }, "a"],
     ]);
@@ -171,36 +190,40 @@ describe("Field selection", function (): void {
       fields: { v: "value" },
     });
 
-    it("applies default fields after combining filters", function (): void {
-      expect(view.get({ returnType: "Object" })).to.deep.equal({
+    it("applies default fields after combining filters", function ({
+      expect,
+    }): void {
+      expect(view.get({ returnType: "Object" })).toEqual({
         1: { value: 3 },
         2: { value: 1 },
       });
       expect(
         view.map((item) => item, { filter: (item) => item.v > 1 }),
-      ).to.deep.equal([{ value: 3 }]);
-      const callback = spy();
+      ).toEqual([{ value: 3 }]);
+      const callback = vi.fn();
       view.forEach(callback, { order: "v" });
-      expect(callback.args).to.deep.equal([
+      expect(callback.mock.calls).toEqual([
         [{ value: 1 }, 2],
         [{ value: 3 }, 1],
       ]);
     });
 
-    it("forwards per-call fields through chained views", function (): void {
+    it("forwards per-call fields through chained views", function ({
+      expect,
+    }): void {
       const nested = new DataView(view);
-      expect(
-        nested.get(1, { fields: ["v"], returnType: "Object" }),
-      ).to.deep.equal({ 1: { v: 3 } });
-      expect(
-        nested.map((item) => item, { fields: ["v"], order: "v" }),
-      ).to.deep.equal([{ v: 1 }, { v: 3 }]);
-      const callback = spy();
+      expect(nested.get(1, { fields: ["v"], returnType: "Object" })).toEqual({
+        1: { v: 3 },
+      });
+      expect(nested.map((item) => item, { fields: ["v"], order: "v" })).toEqual(
+        [{ v: 1 }, { v: 3 }],
+      );
+      const callback = vi.fn();
       nested.forEach(callback, {
         fields: { v: "score" },
         filter: (item) => item.v > 1,
       });
-      expect(callback.args).to.deep.equal([[{ score: 3 }, 1]]);
+      expect(callback.mock.calls).toEqual([[{ score: 3 }, 1]]);
     });
   });
 });

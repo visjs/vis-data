@@ -14,15 +14,15 @@ vis-data-*.tgz
 # temporary files
 .*.sw[op]
 .commits.tmp
-.nyc_output/
 .rpt2_cache
 /.stryker-tmp/
+/.vitest/
+/coverage/
 /declarations/
+/dist
 /esnext/
+/gen/
 /peer/
 /reports/
 /standalone/
 /tsdocs/
-coverage/
-dist
-gen/

@@ -1,4 +1,5 @@
-import { expect } from "chai";
+import { describe, it } from "vitest";
+import type { ExpectStatic } from "vitest";
 
 import { createNewDataPipeFrom } from "../src/data-pipe.ts";
 import type { DataPipe } from "../src/data-pipe.ts";
@@ -42,6 +43,7 @@ type Config = {
     ds1: DataSet<Item1, "whoami">,
     pipe: DataPipe,
     ds2: DataSet<Item2, "myId">,
+    expect: ExpectStatic,
   ): void;
 };
 
@@ -84,14 +86,14 @@ describe("Data Pipe", function (): void {
         name: "Removing",
         expected: [pipedItem(8).vis],
         message: "Updated items should be created if they didn't exist before",
-        operation(ds1, pipe, ds2): void {
+        operation(ds1, pipe, ds2, expect): void {
           pipe.start();
 
           ds1.add([skippedItem(6), pipedItem(7), pipedItem(8)]);
           expect(
             ds2.length,
             "Items should have been piped into the second data set by now",
-          ).to.equal(2);
+          ).toBe(2);
           ds1.remove([skippedItem(6), pipedItem(7)]);
         },
       },
@@ -144,7 +146,7 @@ describe("Data Pipe", function (): void {
     ];
 
     configs.forEach(({ expected, message, name, operation }): void => {
-      it(name, function (): void {
+      it(name, function ({ expect }): void {
         const ds1 = new DataSet<Item1, "whoami">(
           [pipedItem(1), pipedItem(2), skippedItem(3), pipedItem(4)],
           { fieldId: "whoami" },
@@ -157,14 +159,14 @@ describe("Data Pipe", function (): void {
           .map<Item2, "myId">((item): Item2 => item.vis)
           .to(ds2);
 
-        operation(ds1, pipe, ds2);
+        operation(ds1, pipe, ds2, expect);
 
-        expect(ds2.get(), message).to.deep.equal(expected);
+        expect(ds2.get(), message).toEqual(expected);
       });
     });
   });
 
-  it("FlatMap", function (): void {
+  it("FlatMap", function ({ expect }): void {
     const ds1 = new DataSet<Item1, "whoami">(
       [pipedItem(1), pipedItem(2), skippedItem(3), pipedItem(4)],
       { fieldId: "whoami" },
@@ -189,7 +191,7 @@ describe("Data Pipe", function (): void {
     expect(
       ds2.get(),
       "Unexpected items found, expected missing or corrupted",
-    ).to.deep.equal([
+    ).toEqual([
       pipedItem(1).vis,
       { ...pipedItem(1).vis, myId: -1 },
 

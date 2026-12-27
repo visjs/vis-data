@@ -1,4 +1,4 @@
-import { expect } from "chai";
+import { describe, it } from "vitest";
 
 import {
   DataSet,
@@ -48,49 +48,49 @@ function createFakeDataView(idProp: string): any {
 }
 
 describe("Type checks", function (): void {
-  it("isDataViewLike", function (): void {
-    expect(isDataViewLike("id", undefined)).to.equal(false);
-    expect(isDataViewLike("id", null)).to.equal(false);
-    expect(isDataViewLike("id", {})).to.equal(false);
-    expect(isDataViewLike("id", [])).to.equal(false);
+  it("isDataViewLike", function ({ expect }): void {
+    expect(isDataViewLike("id", undefined)).toBe(false);
+    expect(isDataViewLike("id", null)).toBe(false);
+    expect(isDataViewLike("id", {})).toBe(false);
+    expect(isDataViewLike("id", [])).toBe(false);
 
-    expect(isDataViewLike("id", new DataSet())).to.equal(true);
-    expect(isDataViewLike("ds", new DataSet())).to.equal(false);
-    expect(isDataViewLike("ds", new DataSet({ fieldId: "ds" }))).to.equal(true);
+    expect(isDataViewLike("id", new DataSet())).toBe(true);
+    expect(isDataViewLike("ds", new DataSet())).toBe(false);
+    expect(isDataViewLike("ds", new DataSet({ fieldId: "ds" }))).toBe(true);
 
-    expect(isDataViewLike("id", new DataView(new DataSet()))).to.equal(true);
-    expect(isDataViewLike("dv", new DataView(new DataSet()))).to.equal(false);
+    expect(isDataViewLike("id", new DataView(new DataSet()))).toBe(true);
+    expect(isDataViewLike("dv", new DataView(new DataSet()))).toBe(false);
     expect(
       isDataViewLike("dv", new DataView(new DataSet({ fieldId: "dv" }))),
-    ).to.equal(true);
+    ).toBe(true);
 
-    expect(isDataViewLike("id", createFakeDataSet("fds"))).to.equal(false);
-    expect(isDataViewLike("fds", createFakeDataSet("fds"))).to.equal(true);
+    expect(isDataViewLike("id", createFakeDataSet("fds"))).toBe(false);
+    expect(isDataViewLike("fds", createFakeDataSet("fds"))).toBe(true);
 
-    expect(isDataViewLike("id", createFakeDataView("fdv"))).to.equal(false);
-    expect(isDataViewLike("fdv", createFakeDataView("fdv"))).to.equal(true);
+    expect(isDataViewLike("id", createFakeDataView("fdv"))).toBe(false);
+    expect(isDataViewLike("fdv", createFakeDataView("fdv"))).toBe(true);
   });
 
-  it("isDataSetLike", function (): void {
-    expect(isDataSetLike("id", undefined)).to.equal(false);
-    expect(isDataSetLike("id", null)).to.equal(false);
-    expect(isDataSetLike("id", {})).to.equal(false);
-    expect(isDataSetLike("id", [])).to.equal(false);
+  it("isDataSetLike", function ({ expect }): void {
+    expect(isDataSetLike("id", undefined)).toBe(false);
+    expect(isDataSetLike("id", null)).toBe(false);
+    expect(isDataSetLike("id", {})).toBe(false);
+    expect(isDataSetLike("id", [])).toBe(false);
 
-    expect(isDataSetLike("id", new DataSet())).to.equal(true);
-    expect(isDataSetLike("ds", new DataSet())).to.equal(false);
-    expect(isDataSetLike("ds", new DataSet({ fieldId: "ds" }))).to.equal(true);
+    expect(isDataSetLike("id", new DataSet())).toBe(true);
+    expect(isDataSetLike("ds", new DataSet())).toBe(false);
+    expect(isDataSetLike("ds", new DataSet({ fieldId: "ds" }))).toBe(true);
 
-    expect(isDataSetLike("id", new DataView(new DataSet()))).to.equal(false);
-    expect(isDataSetLike("dv", new DataView(new DataSet()))).to.equal(false);
+    expect(isDataSetLike("id", new DataView(new DataSet()))).toBe(false);
+    expect(isDataSetLike("dv", new DataView(new DataSet()))).toBe(false);
     expect(
       isDataSetLike("dv", new DataView(new DataSet({ fieldId: "dv" }))),
-    ).to.equal(false);
+    ).toBe(false);
 
-    expect(isDataSetLike("id", createFakeDataSet("fds"))).to.equal(false);
-    expect(isDataSetLike("fds", createFakeDataSet("fds"))).to.equal(true);
+    expect(isDataSetLike("id", createFakeDataSet("fds"))).toBe(false);
+    expect(isDataSetLike("fds", createFakeDataSet("fds"))).toBe(true);
 
-    expect(isDataSetLike("id", createFakeDataView("fdv"))).to.equal(false);
-    expect(isDataSetLike("fdv", createFakeDataView("fdv"))).to.equal(false);
+    expect(isDataSetLike("id", createFakeDataView("fdv"))).toBe(false);
+    expect(isDataSetLike("fdv", createFakeDataView("fdv"))).toBe(false);
   });
 });

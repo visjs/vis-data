@@ -15,8 +15,7 @@
     "sourceMap": true,
     "strict": true,
     "target": "ESNext",
-    "typeRoots": ["./@types", "node_modules/@types"],
-    "types": ["mocha"]
+    "typeRoots": ["./@types", "node_modules/@types"]
   },
   "exclude": ["node_modules", "**/__tests__/*"],
   "include": ["src", "test"]
