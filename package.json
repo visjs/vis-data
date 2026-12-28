@@ -261,7 +261,7 @@
     "shx": "0.4.0",
     "typedoc": "0.28.20",
     "uuid": "14.0.3",
-    "vis-dev-utils": "7.3.4",
+    "vis-dev-utils": "7.3.5",
     "vis-util": "6.0.4",
     "vite": "8.4.6",
     "vitest": "5.1.2"
