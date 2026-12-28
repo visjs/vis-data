@@ -145,8 +145,9 @@ describe("Data Pipe", function (): void {
       },
     ];
 
-    configs.forEach(({ expected, message, name, operation }): void => {
-      it(name, function ({ expect }): void {
+    it.for(configs)(
+      "$name",
+      function ({ expected, message, operation }, { expect }): void {
         const ds1 = new DataSet<Item1, "whoami">(
           [pipedItem(1), pipedItem(2), skippedItem(3), pipedItem(4)],
           { fieldId: "whoami" },
@@ -162,8 +163,8 @@ describe("Data Pipe", function (): void {
         operation(ds1, pipe, ds2, expect);
 
         expect(ds2.get(), message).toEqual(expected);
-      });
-    });
+      },
+    );
   });
 
   it("FlatMap", function ({ expect }): void {

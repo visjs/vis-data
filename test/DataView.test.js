@@ -161,13 +161,12 @@ describe("DataView", function () {
     expect(removed).toEqual([]);
   });
 
-  for (const [removedId, keptId] of [
+  it.for([
     [1, "1"],
     ["1", 1],
-  ]) {
-    it(`should distinguish IDs ${JSON.stringify(removedId)} and ${JSON.stringify(keptId)} when refreshing`, function ({
-      expect,
-    }) {
+  ])(
+    "should distinguish IDs %j and %j when refreshing",
+    function ([removedId, keptId], { expect }) {
       const data = new DataSet([{ id: removedId }, { id: keptId }]);
       let includeAll = true;
       const view = new DataView(data, {
@@ -188,8 +187,8 @@ describe("DataView", function () {
       view.refresh();
       expect(view.length).toBe(2);
       expect(added).toEqual([removedId]);
-    });
-  }
+    },
+  );
 
   it("should pass data of changed items when updating a DataSet", function ({
     expect,
