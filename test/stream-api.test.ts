@@ -19,91 +19,93 @@ const testStreamAPI = function (
     data: readonly [Id, Item][],
   ) => CreateDataStreamRet<Item>,
 ): void {
-  function testReuse<T extends { id: number }>({
+  function testStreamReuse<T extends { id: number }>({
     data,
     updateArgs,
     streamCallback,
-    valueCallback,
   }: {
     data: [Id, T][];
     updateArgs?: [Id, T];
-    streamCallback?: (stream: DataStream<T>) => DataStream<unknown>;
-    valueCallback?: (stream: DataStream<T>) => unknown;
+    streamCallback: (stream: DataStream<T>) => DataStream<unknown>;
   }): void {
     describe("Reuse", function (): void {
-      if (streamCallback) {
-        it("Double iteration", function ({ expect }): void {
-          const { stream } = createDataStream(data);
+      it("Double iteration", function ({ expect }): void {
+        const { stream } = createDataStream(data);
 
-          const stream2 = streamCallback(stream);
-          const first = [...stream2];
-          const second = [...stream2];
+        const stream2 = streamCallback(stream);
+        const first = [...stream2];
+        const second = [...stream2];
 
-          expect(
-            [...stream],
-            "The original stream shouldn’t be used up.",
-          ).toHaveLength(data.length);
-          expect(
-            second.length,
-            "The processed stream shouldn’t be used up.",
-          ).toBe(first.length);
-        });
+        expect(
+          [...stream],
+          "The original stream shouldn’t be used up.",
+        ).toHaveLength(data.length);
+        expect(
+          second.length,
+          "The processed stream shouldn’t be used up.",
+        ).toBe(first.length);
+      });
 
-        it("Reiteration after data removals", function ({ expect }): void {
-          const { stream, pop } = createDataStream(data);
-          const stream2 = streamCallback(stream);
+      it("Reiteration after data removals", function ({ expect }): void {
+        const { stream, pop } = createDataStream(data);
+        const stream2 = streamCallback(stream);
 
-          let prev = [...stream2].length;
+        let prev = [...stream2].length;
 
-          for (let i = 0; i < data.length; ++i) {
-            pop();
-            const curr = [...stream2].length;
-            expect(curr).toBeLessThanOrEqual(prev);
-            prev = curr;
-          }
+        for (let i = 0; i < data.length; ++i) {
+          pop();
+          const curr = [...stream2].length;
+          expect(curr).toBeLessThanOrEqual(prev);
+          prev = curr;
+        }
 
-          expect(prev).toBe(0);
-        });
+        expect(prev).toBe(0);
+      });
 
-        it("Reiteration after data update", function ({ expect }): void {
-          const { stream, update, pop } = createDataStream(data);
-          const stream2 = streamCallback(stream);
+      it("Reiteration after data update", function ({ expect }): void {
+        const { stream, update, pop } = createDataStream(data);
+        const stream2 = streamCallback(stream);
 
-          const before = [...stream2];
-          if (updateArgs) {
-            update(...updateArgs);
-          } else {
-            pop();
-          }
-          const after = [...stream2];
+        const before = [...stream2];
+        if (updateArgs) {
+          update(...updateArgs);
+        } else {
+          pop();
+        }
+        const after = [...stream2];
 
-          // Warning: the updateArgs content has to change the callback return value.
-          expect(
-            after,
-            "If the source is changed the stream should work with the new data.",
-          ).not.toEqual(before);
-        });
-      } else if (valueCallback) {
-        it("Multiple calls on the same stream", function ({ expect }): void {
-          const { stream } = createDataStream(data);
+        // Warning: the updateArgs content has to change the callback return value.
+        expect(
+          after,
+          "If the source is changed the stream should work with the new data.",
+        ).not.toEqual(before);
+      });
+    });
+  }
 
-          const first = valueCallback(stream);
-          const second = valueCallback(stream);
+  function testValueReuse<T extends { id: number }>({
+    data,
+    valueCallback,
+  }: {
+    data: [Id, T][];
+    valueCallback: (stream: DataStream<T>) => unknown;
+  }): void {
+    describe("Reuse", function (): void {
+      it("Multiple calls on the same stream", function ({ expect }): void {
+        const { stream } = createDataStream(data);
 
-          expect(
-            [...stream],
-            "The original stream shouldn’t be used up.",
-          ).toHaveLength(data.length);
-          expect(
-            second,
-            "The processed streams should return equal values.",
-          ).toEqual(first);
-        });
-      } else {
-        it("This should never happen.", function ({ expect }): void {
-          expect.fail("This is an error in the test spec.");
-        });
-      }
+        const first = valueCallback(stream);
+        const second = valueCallback(stream);
+
+        expect(
+          [...stream],
+          "The original stream shouldn’t be used up.",
+        ).toHaveLength(data.length);
+        expect(
+          second,
+          "The processed streams should return equal values.",
+        ).toEqual(first);
+      });
     });
   }
 
@@ -143,7 +145,7 @@ const testStreamAPI = function (
 
     describe("Iterate (for..of)", function (): void {
       it("Empty", function ({ expect }): void {
-        const fofSpy = vi.fn();
+        const fofSpy = vi.fn<(pair: [Id, { id: number }]) => void>();
         const { stream } = createDataStream([] as any);
         for (const pair of stream) {
           fofSpy(pair);
@@ -152,7 +154,7 @@ const testStreamAPI = function (
       });
 
       it("With data", function ({ expect }): void {
-        const fofSpy = vi.fn();
+        const fofSpy = vi.fn<(pair: [Id, { id: number }]) => void>();
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
@@ -171,7 +173,7 @@ const testStreamAPI = function (
       });
 
       it("Two times with data", function ({ expect }): void {
-        const fofSpy = vi.fn();
+        const fofSpy = vi.fn<(pair: [Id, { id: number }]) => void>();
         const { stream } = createDataStream([
           [7, { id: 7 }],
           [10, { id: 10 }],
@@ -427,9 +429,11 @@ const testStreamAPI = function (
 
     describe("Distinct", function (): void {
       it("No items", function ({ expect }): void {
-        const distinctStub = vi.fn((): number => {
-          throw new Error("This should never be called.");
-        });
+        const distinctStub = vi.fn<(item: { id: number }, id: Id) => number>(
+          (): number => {
+            throw new Error("This should never be called.");
+          },
+        );
 
         const { stream } = createDataStream([]);
 
@@ -439,23 +443,23 @@ const testStreamAPI = function (
       });
 
       it("4 items (2 distinct values)", function ({ expect }): void {
-        const distinctStub = vi.fn(
-          (item: { id: number; value: number }, id: Id): number => {
-            if (item.id === 3 && item.value === 10 && id === 3) {
-              return 10;
-            }
-            if (item.id === 7 && item.value === 7 && id === 7) {
-              return 7;
-            }
-            if (item.id === 10 && item.value === 10 && id === 10) {
-              return 10;
-            }
-            if (item.id === 13 && item.value === 10 && id === 13) {
-              return 10;
-            }
-            throw new Error("Invalid callback input.");
-          },
-        );
+        const distinctStub = vi.fn<
+          (item: { id: number; value: number }, id: Id) => number
+        >((item: { id: number; value: number }, id: Id): number => {
+          if (item.id === 3 && item.value === 10 && id === 3) {
+            return 10;
+          }
+          if (item.id === 7 && item.value === 7 && id === 7) {
+            return 7;
+          }
+          if (item.id === 10 && item.value === 10 && id === 10) {
+            return 10;
+          }
+          if (item.id === 13 && item.value === 10 && id === 13) {
+            return 10;
+          }
+          throw new Error("Invalid callback input.");
+        });
 
         const { stream } = createDataStream([
           [3, { id: 3, value: 10 }],
@@ -469,14 +473,13 @@ const testStreamAPI = function (
         expect([...result].toSorted()).toEqual([7, 10].toSorted());
       });
 
-      testReuse({
+      testValueReuse({
         data: [
           [3, { id: 3, value: 10 }],
           [7, { id: 7, value: 7 }],
           [10, { id: 10, value: 10 }],
           [13, { id: 13, value: 10 }],
         ],
-        updateArgs: [10, { id: 10, value: 42 }],
         valueCallback: (stream): any =>
           stream.distinct((item): number => item.value),
       });
@@ -484,15 +487,17 @@ const testStreamAPI = function (
 
     describe("Filter", function (): void {
       it("Simple test", function ({ expect }): void {
-        const filterStub = vi.fn((item: { id: number }, id: Id): boolean => {
-          if (item.id === 7 && id === 7) {
-            return true;
-          }
-          if (item.id === 10 && id === 10) {
-            return false;
-          }
-          throw new Error("Invalid callback input.");
-        });
+        const filterStub = vi.fn<(item: { id: number }, id: Id) => boolean>(
+          (item: { id: number }, id: Id): boolean => {
+            if (item.id === 7 && id === 7) {
+              return true;
+            }
+            if (item.id === 10 && id === 10) {
+              return false;
+            }
+            throw new Error("Invalid callback input.");
+          },
+        );
 
         const { stream } = createDataStream([
           [7, { id: 7 }],
@@ -503,7 +508,7 @@ const testStreamAPI = function (
         expect([...stream.filter(filterStub)]).toEqual([[7, { id: 7 }]]);
       });
 
-      testReuse({
+      testStreamReuse({
         data: [
           [3, { id: 3, include: false }],
           [4, { id: 4, include: true }],
@@ -518,7 +523,7 @@ const testStreamAPI = function (
 
     describe("For Each", function (): void {
       it("Simple test", function ({ expect }): void {
-        const forEachSpy = vi.fn();
+        const forEachSpy = vi.fn<(item: { id: number }, id: Id) => boolean>();
 
         const { stream } = createDataStream([
           [7, { id: 7 }],
@@ -532,7 +537,7 @@ const testStreamAPI = function (
         ]);
       });
 
-      testReuse({
+      testValueReuse({
         data: [
           [3, { id: 3 }],
           [4, { id: 4 }],
@@ -540,7 +545,7 @@ const testStreamAPI = function (
           [6, { id: 6 }],
         ],
         valueCallback: (stream): any => {
-          const forEachSpy = vi.fn();
+          const forEachSpy = vi.fn<(item: { id: number }, id: Id) => boolean>();
           stream.forEach(forEachSpy);
           return forEachSpy.mock.calls.length;
         },
@@ -557,7 +562,7 @@ const testStreamAPI = function (
         expect([...stream.keys()]).toEqual([7, 10]);
       });
 
-      testReuse({
+      testValueReuse({
         data: [
           [3, { id: 3 }],
           [4, { id: 4 }],
@@ -578,29 +583,30 @@ const testStreamAPI = function (
         expect([...stream.values()]).toEqual([{ id: 7 }, { id: 10 }]);
       });
 
-      testReuse({
+      testValueReuse({
         data: [
           [3, { id: 3, value: 3 }],
           [4, { id: 4, value: 4 }],
           [5, { id: 5, value: 5 }],
           [6, { id: 6, value: 6 }],
         ],
-        updateArgs: [5, { id: 5, value: -5 }],
         valueCallback: (stream): any => [...stream.values()],
       });
     });
 
     describe("Map", function (): void {
       it("Simple test", function ({ expect }): void {
-        const mapStub = vi.fn((item: { id: number }, id: Id): number => {
-          if (item.id === 7 && id === 7) {
-            return 7;
-          }
-          if (item.id === 10 && id === 10) {
-            return 10;
-          }
-          throw new Error("Invalid callback input.");
-        });
+        const mapStub = vi.fn<(item: { id: number }, id: Id) => number>(
+          (item: { id: number }, id: Id): number => {
+            if (item.id === 7 && id === 7) {
+              return 7;
+            }
+            if (item.id === 10 && id === 10) {
+              return 10;
+            }
+            throw new Error("Invalid callback input.");
+          },
+        );
 
         const { stream } = createDataStream([
           [7, { id: 7 }],
@@ -614,7 +620,7 @@ const testStreamAPI = function (
         ]);
       });
 
-      testReuse({
+      testStreamReuse({
         data: [
           [3, { id: 3, value: 3 }],
           [4, { id: 4, value: 4 }],
@@ -629,9 +635,11 @@ const testStreamAPI = function (
 
     describe("Max", function (): void {
       it("No items", function ({ expect }): void {
-        const maxStub = vi.fn((): number => {
-          throw new Error("This should never be called.");
-        });
+        const maxStub = vi.fn<(item: { id: number }, id: Id) => number>(
+          (): number => {
+            throw new Error("This should never be called.");
+          },
+        );
 
         const { stream } = createDataStream([]);
 
@@ -639,89 +647,13 @@ const testStreamAPI = function (
       });
 
       it("2 items", function ({ expect }): void {
-        const maxStub = vi.fn((item: { id: number }, id: Id): number => {
-          if (item.id === 7 && id === 7) {
-            return 7;
-          }
-          if (item.id === 10 && id === 10) {
-            return 10;
-          }
-          throw new Error("Invalid callback input.");
-        });
-
-        const { stream } = createDataStream([
-          [7, { id: 7 }],
-          [10, { id: 10 }],
-        ]);
-
-        expect(stream.max(maxStub)).toEqual({ id: 10 });
-      });
-
-      testReuse({
-        data: [
-          [3, { id: 3, value: 3 }],
-          [4, { id: 4, value: 4 }],
-          [5, { id: 5, value: 5 }],
-          [6, { id: 6, value: 6 }],
-        ],
-        updateArgs: [5, { id: 5, value: 55 }],
-        valueCallback: (stream): any =>
-          stream.max((item): number => item.value),
-      });
-    });
-
-    describe("Min", function (): void {
-      it("No items", function ({ expect }): void {
-        const minStub = vi.fn((): number => {
-          throw new Error("This should never be called.");
-        });
-
-        const { stream } = createDataStream([]);
-
-        expect(stream.min(minStub)).toBe(null);
-      });
-
-      it("2 items", function ({ expect }): void {
-        const minStub = vi.fn((item: { id: number }, id: Id): number => {
-          if (item.id === 7 && id === 7) {
-            return 7;
-          }
-          if (item.id === 10 && id === 10) {
-            return 10;
-          }
-          throw new Error("Invalid callback input.");
-        });
-
-        const { stream } = createDataStream([
-          [7, { id: 7 }],
-          [10, { id: 10 }],
-        ]);
-
-        expect(stream.min(minStub)).toEqual({ id: 7 });
-      });
-
-      testReuse({
-        data: [
-          [3, { id: 3, value: 3 }],
-          [4, { id: 4, value: 4 }],
-          [5, { id: 5, value: 5 }],
-          [6, { id: 6, value: 6 }],
-        ],
-        updateArgs: [5, { id: 5, value: -5 }],
-        valueCallback: (stream): any =>
-          stream.min((item): number => item.value),
-      });
-    });
-
-    describe("Reduce", function (): void {
-      it("Simple test", function ({ expect }): void {
-        const reduceStub = vi.fn(
-          (accumulator: number, item: { id: number }, id: Id): number => {
-            if (accumulator === 0 && item.id === 7 && id === 7) {
-              return 1;
+        const maxStub = vi.fn<(item: { id: number }, id: Id) => number>(
+          (item: { id: number }, id: Id): number => {
+            if (item.id === 7 && id === 7) {
+              return 7;
             }
-            if (accumulator === 1 && item.id === 10 && id === 10) {
-              return 2;
+            if (item.id === 10 && id === 10) {
+              return 10;
             }
             throw new Error("Invalid callback input.");
           },
@@ -732,17 +664,96 @@ const testStreamAPI = function (
           [10, { id: 10 }],
         ]);
 
-        expect(stream.reduce(reduceStub, 0)).toBe(2);
+        expect(stream.max(maxStub)).toEqual({ id: 10 });
       });
 
-      testReuse({
+      testValueReuse({
         data: [
           [3, { id: 3, value: 3 }],
           [4, { id: 4, value: 4 }],
           [5, { id: 5, value: 5 }],
           [6, { id: 6, value: 6 }],
         ],
-        updateArgs: [5, { id: 5, value: -5 }],
+        valueCallback: (stream): any =>
+          stream.max((item): number => item.value),
+      });
+    });
+
+    describe("Min", function (): void {
+      it("No items", function ({ expect }): void {
+        const minStub = vi.fn<(item: { id: number }, id: Id) => number>(
+          (): number => {
+            throw new Error("This should never be called.");
+          },
+        );
+
+        const { stream } = createDataStream([]);
+
+        expect(stream.min(minStub)).toBe(null);
+      });
+
+      it("2 items", function ({ expect }): void {
+        const minStub = vi.fn<(item: { id: number }, id: Id) => number>(
+          (item: { id: number }, id: Id): number => {
+            if (item.id === 7 && id === 7) {
+              return 7;
+            }
+            if (item.id === 10 && id === 10) {
+              return 10;
+            }
+            throw new Error("Invalid callback input.");
+          },
+        );
+
+        const { stream } = createDataStream([
+          [7, { id: 7 }],
+          [10, { id: 10 }],
+        ]);
+
+        expect(stream.min(minStub)).toEqual({ id: 7 });
+      });
+
+      testValueReuse({
+        data: [
+          [3, { id: 3, value: 3 }],
+          [4, { id: 4, value: 4 }],
+          [5, { id: 5, value: 5 }],
+          [6, { id: 6, value: 6 }],
+        ],
+        valueCallback: (stream): any =>
+          stream.min((item): number => item.value),
+      });
+    });
+
+    describe("Reduce", function (): void {
+      it("Simple test", function ({ expect }): void {
+        const reduceStub = vi.fn<
+          (accumulator: number, item: { id: number }, id: Id) => number
+        >((accumulator: number, item: { id: number }, id: Id): number => {
+          if (accumulator === 0 && item.id === 7 && id === 7) {
+            return 1;
+          }
+          if (accumulator === 1 && item.id === 10 && id === 10) {
+            return 2;
+          }
+          throw new Error("Invalid callback input.");
+        });
+
+        const { stream } = createDataStream([
+          [7, { id: 7 }],
+          [10, { id: 10 }],
+        ]);
+
+        expect(stream.reduce(reduceStub, 0)).toBe(2);
+      });
+
+      testValueReuse({
+        data: [
+          [3, { id: 3, value: 3 }],
+          [4, { id: 4, value: 4 }],
+          [5, { id: 5, value: 5 }],
+          [6, { id: 6, value: 6 }],
+        ],
         valueCallback: (stream): any =>
           stream.reduce((acc, item): number => acc + item.value, 0),
       });
@@ -750,7 +761,15 @@ const testStreamAPI = function (
 
     describe("Sort", function (): void {
       it("No items", function ({ expect }): void {
-        const sortSpy = vi.fn();
+        const sortSpy =
+          vi.fn<
+            (
+              itemA: { id: number },
+              itemB: { id: number },
+              idA: Id,
+              idB: Id,
+            ) => number
+          >();
 
         const { stream } = createDataStream([]);
 
@@ -830,7 +849,7 @@ const testStreamAPI = function (
         ]);
       });
 
-      testReuse({
+      testStreamReuse({
         data: [
           [3, { id: 3, value: 3 }],
           [4, { id: 4, value: 4 }],
@@ -861,14 +880,13 @@ const testStreamAPI = function (
       expect(filteredSum).toBe(23);
     });
 
-    testReuse({
+    testValueReuse({
       data: [
         [3, { id: 3, value: 3 }],
         [4, { id: 4, value: 4 }],
         [5, { id: 5, value: 5 }],
         [6, { id: 6, value: 6 }],
       ],
-      updateArgs: [5, { id: 5, value: -5 }],
       valueCallback: (stream): any =>
         stream
           .filter((item): boolean => item.value > 2)

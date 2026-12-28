@@ -1,6 +1,7 @@
 import { beforeEach, describe, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
+import type { EventCallbacksWithAny } from "../src/data-interface.ts";
 import { DataSet, DataView } from "../src/index.ts";
 
 interface Item {
@@ -8,11 +9,13 @@ interface Item {
   payload: string;
 }
 
+type EventCallbacks = EventCallbacksWithAny<Item, "whoami">;
+
 interface EventSpies {
-  "*": Mock;
-  add: Mock;
-  remove: Mock;
-  update: Mock;
+  "*": Mock<EventCallbacks["*"]>;
+  add: Mock<EventCallbacks["add"]>;
+  remove: Mock<EventCallbacks["remove"]>;
+  update: Mock<EventCallbacks["update"]>;
 }
 
 interface Spies {
@@ -45,28 +48,28 @@ describe("Data view chaining events", function (): void {
 
     spies = {
       ds: {
-        "*": vi.fn(),
-        add: vi.fn(),
-        remove: vi.fn(),
-        update: vi.fn(),
+        "*": vi.fn<EventCallbacks["*"]>(),
+        add: vi.fn<EventCallbacks["add"]>(),
+        remove: vi.fn<EventCallbacks["remove"]>(),
+        update: vi.fn<EventCallbacks["update"]>(),
       },
       under9: {
-        "*": vi.fn(),
-        add: vi.fn(),
-        remove: vi.fn(),
-        update: vi.fn(),
+        "*": vi.fn<EventCallbacks["*"]>(),
+        add: vi.fn<EventCallbacks["add"]>(),
+        remove: vi.fn<EventCallbacks["remove"]>(),
+        update: vi.fn<EventCallbacks["update"]>(),
       },
       oddUnder9: {
-        "*": vi.fn(),
-        add: vi.fn(),
-        remove: vi.fn(),
-        update: vi.fn(),
+        "*": vi.fn<EventCallbacks["*"]>(),
+        add: vi.fn<EventCallbacks["add"]>(),
+        remove: vi.fn<EventCallbacks["remove"]>(),
+        update: vi.fn<EventCallbacks["update"]>(),
       },
       empty: {
-        "*": vi.fn(),
-        add: vi.fn(),
-        remove: vi.fn(),
-        update: vi.fn(),
+        "*": vi.fn<EventCallbacks["*"]>(),
+        add: vi.fn<EventCallbacks["add"]>(),
+        remove: vi.fn<EventCallbacks["remove"]>(),
+        update: vi.fn<EventCallbacks["update"]>(),
       },
     };
 

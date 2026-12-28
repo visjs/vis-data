@@ -1,9 +1,16 @@
 import { describe, it, vi } from "vitest";
 
+import type { Id } from "../src/data-interface.ts";
 import { DataSet, DataView } from "../src/index.ts";
 
+interface Item {
+  id: number;
+  v: number;
+  group: string;
+}
+
 describe("Field selection", function (): void {
-  const ds = new DataSet([
+  const ds = new DataSet<Item>([
     { id: 1, v: 3, group: "a" },
     { id: 2, v: 1, group: "a" },
     { id: 3, v: 2, group: "b" },
@@ -93,7 +100,7 @@ describe("Field selection", function (): void {
     });
   });
 
-  for (const { fields, first, second, third } of [
+  describe.for([
     { fields: ["v"], first: { v: 3 }, second: { v: 1 }, third: { v: 2 } },
     {
       fields: { v: "value" },
@@ -101,61 +108,59 @@ describe("Field selection", function (): void {
       second: { value: 1 },
       third: { value: 2 },
     },
-  ]) {
-    describe(JSON.stringify(fields), function (): void {
-      it("map passes selected fields to the callback", function ({
-        expect,
-      }): void {
-        expect(ds.map((item) => item, { fields })).toEqual([
-          first,
-          second,
-          third,
-        ]);
-      });
+  ])("$fields", function ({ fields, first, second, third }): void {
+    it("map passes selected fields to the callback", function ({
+      expect,
+    }): void {
+      expect(ds.map((item) => item, { fields })).toEqual([
+        first,
+        second,
+        third,
+      ]);
+    });
 
-      it("map filters originals and orders mapped results", function ({
-        expect,
-      }): void {
-        expect(
-          ds.map((item, id) => ({ item, rank: -Number(id) }), {
-            fields,
-            filter: (item) => item.group === "a",
-            order: "rank",
-          }),
-        ).toEqual([
-          { item: second, rank: -2 },
-          { item: first, rank: -1 },
-        ]);
-      });
-
-      it("forEach passes selected fields and original ids", function ({
-        expect,
-      }): void {
-        const callback = vi.fn();
-        ds.forEach(callback, { fields });
-        expect(callback.mock.calls).toEqual([
-          [first, 1],
-          [second, 2],
-          [third, 3],
-        ]);
-      });
-
-      it("forEach filters and orders originals before selecting fields", function ({
-        expect,
-      }): void {
-        const callback = vi.fn();
-        ds.forEach(callback, {
+    it("map filters originals and orders mapped results", function ({
+      expect,
+    }): void {
+      expect(
+        ds.map((item, id) => ({ item, rank: -Number(id) }), {
           fields,
           filter: (item) => item.group === "a",
-          order: (a, b) => b.id - a.id,
-        });
-        expect(callback.mock.calls).toEqual([
-          [second, 2],
-          [first, 1],
-        ]);
-      });
+          order: "rank",
+        }),
+      ).toEqual([
+        { item: second, rank: -2 },
+        { item: first, rank: -1 },
+      ]);
     });
-  }
+
+    it("forEach passes selected fields and original ids", function ({
+      expect,
+    }): void {
+      const callback = vi.fn<(item: Item, id: Id) => void>();
+      ds.forEach(callback, { fields });
+      expect(callback.mock.calls).toEqual([
+        [first, 1],
+        [second, 2],
+        [third, 3],
+      ]);
+    });
+
+    it("forEach filters and orders originals before selecting fields", function ({
+      expect,
+    }): void {
+      const callback = vi.fn<(item: Item, id: Id) => void>();
+      ds.forEach(callback, {
+        fields,
+        filter: (item) => item.group === "a",
+        order: (a, b) => b.id - a.id,
+      });
+      expect(callback.mock.calls).toEqual([
+        [second, 2],
+        [first, 1],
+      ]);
+    });
+  });
 
   it("uses a custom fieldId for object keys and callback ids", function ({
     expect,
@@ -176,7 +181,8 @@ describe("Field selection", function (): void {
       [{ v: 3 }, "a"],
       [{ v: 1 }, "b"],
     ]);
-    const callback = vi.fn();
+    const callback =
+      vi.fn<(item: { key: string; v: number }, id: Id) => void>();
     data.forEach(callback, { fields, order: "v" });
     expect(callback.mock.calls).toEqual([
       [{ name: "b", value: 1 }, "b"],
@@ -200,7 +206,7 @@ describe("Field selection", function (): void {
       expect(
         view.map((item) => item, { filter: (item) => item.v > 1 }),
       ).toEqual([{ value: 3 }]);
-      const callback = vi.fn();
+      const callback = vi.fn<(item: Item, id: Id) => void>();
       view.forEach(callback, { order: "v" });
       expect(callback.mock.calls).toEqual([
         [{ value: 1 }, 2],
@@ -218,7 +224,7 @@ describe("Field selection", function (): void {
       expect(nested.map((item) => item, { fields: ["v"], order: "v" })).toEqual(
         [{ v: 1 }, { v: 3 }],
       );
-      const callback = vi.fn();
+      const callback = vi.fn<(item: Item, id: Id) => void>();
       nested.forEach(callback, {
         fields: { v: "score" },
         filter: (item) => item.v > 1,

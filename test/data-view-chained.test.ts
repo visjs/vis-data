@@ -1,5 +1,6 @@
 import { describe, it, vi } from "vitest";
 
+import type { Id } from "../src/data-interface.ts";
 import { DataSet, DataView } from "../src/index.ts";
 
 interface Item {
@@ -73,10 +74,10 @@ describe("Data view chaining", function (): void {
     });
 
     it(".forEach", function ({ expect }): void {
-      const spyDS = vi.fn();
-      const spyDV1 = vi.fn();
-      const spyDV2 = vi.fn();
-      const spyDV3 = vi.fn();
+      const spyDS = vi.fn<(item: Item, id: Id) => void>();
+      const spyDV1 = vi.fn<(item: Item, id: Id) => void>();
+      const spyDV2 = vi.fn<(item: Item, id: Id) => void>();
+      const spyDV3 = vi.fn<(item: Item, id: Id) => void>();
 
       ds.forEach(spyDS);
       expect(spyDS, "Data set").toHaveBeenCalledTimes(10);
@@ -93,10 +94,10 @@ describe("Data view chaining", function (): void {
 
     it(".map", function ({ expect }): void {
       const convert = (item: Item): string => item.payload.foo;
-      const spyDS = vi.fn(convert);
-      const spyDV1 = vi.fn(convert);
-      const spyDV2 = vi.fn(convert);
-      const spyDV3 = vi.fn(convert);
+      const spyDS = vi.fn<(item: Item, id: Id) => string>(convert);
+      const spyDV1 = vi.fn<(item: Item, id: Id) => string>(convert);
+      const spyDV2 = vi.fn<(item: Item, id: Id) => string>(convert);
+      const spyDV3 = vi.fn<(item: Item, id: Id) => string>(convert);
 
       const dsResult = ds.map(spyDS);
       expect(spyDS, "Data set").toHaveBeenCalledTimes(10);
