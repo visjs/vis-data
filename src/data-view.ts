@@ -175,7 +175,7 @@ export class DataView<
       filter: this._options.filter,
     });
     const oldIds = [...this._ids];
-    const newIds: Record<Id, boolean> = {};
+    const newIds = new Set(ids);
     const addedIds: Id[] = [];
     const removedIds: Id[] = [];
     const removedItems: FullItem<Item, IdProp>[] = [];
@@ -183,7 +183,6 @@ export class DataView<
     // check for additions
     for (let i = 0, len = ids.length; i < len; i++) {
       const id = ids[i];
-      newIds[id] = true;
       if (!this._ids.has(id)) {
         addedIds.push(id);
         this._ids.add(id);
@@ -200,7 +199,7 @@ export class DataView<
         // Is it really impossible or could it eventually happen?
         // How to handle it if it does? The types guarantee non-nullable items.
         console.error("If you see this, report it please.");
-      } else if (!newIds[id]) {
+      } else if (!newIds.has(id)) {
         removedIds.push(id);
         removedItems.push(item);
         this._ids.delete(id);
