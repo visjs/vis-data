@@ -250,7 +250,20 @@ export class DataSet<
     if (Array.isArray(data)) {
       // Array
       const idsToAdd: Id[] = data.map((d) => d[this._idProp] as Id);
-      if (idsToAdd.some((id) => this._data.has(id))) {
+      const seen = new Set<Id>();
+      if (
+        idsToAdd.some((id) => {
+          // Missing ids are generated per item, so they cannot collide.
+          if (id == null) {
+            return false;
+          }
+          if (this._data.has(id) || seen.has(id)) {
+            return true;
+          }
+          seen.add(id);
+          return false;
+        })
+      ) {
         throw new Error("A duplicate id was found in the parameter array.");
       }
       for (let i = 0, len = data.length; i < len; i++) {
