@@ -180,6 +180,28 @@ describe("Queue", function () {
     expect(queue.max).toBe(5);
   });
 
+  it("keeps queued actions after one throws during flush", async function ({
+    expect,
+  }) {
+    const queue = new Queue({ delay: 25 });
+    let count = 0;
+    queue.queue(function () {
+      throw new Error("boom");
+    });
+    queue.queue(function () {
+      count++;
+    });
+
+    expect(function () {
+      queue.flush();
+    }).toThrow("boom");
+    expect(count).toBe(0);
+
+    // The surviving action is retried by the delay timer.
+    await sleep(50);
+    expect(count).toBe(1);
+  });
+
   it("destroy flushes the queue", function ({ expect }) {
     const queue = new Queue({ max: 4 });
 

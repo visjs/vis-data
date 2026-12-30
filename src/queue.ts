@@ -208,12 +208,19 @@ export class Queue<T = never> {
       this.flush();
     }
 
-    // flush after a period of inactivity when a delay is configured
+    this._scheduleFlush();
+  }
+
+  /**
+   * Schedule a flush after a period of inactivity when a delay is configured
+   * and there are queued calls waiting.
+   */
+  private _scheduleFlush(): void {
     if (this._timeout != null) {
       clearTimeout(this._timeout);
       this._timeout = null;
     }
-    if (this.queue.length > 0 && typeof this.delay === "number") {
+    if (this._queue.length > 0 && typeof this.delay === "number") {
       this._timeout = setTimeout((): void => {
         this.flush();
       }, this.delay);
@@ -224,8 +231,18 @@ export class Queue<T = never> {
    * Flush all queued calls
    */
   public flush(): void {
-    this._queue.splice(0).forEach((entry): void => {
-      entry.fn.apply(entry.context || entry.fn, entry.args || []);
-    });
+    // Only flush the calls queued so far; calls queued while flushing wait
+    // for the next flush. If a call throws, the calls after it stay queued
+    // (and the delay timer is re-armed) instead of being silently dropped.
+    let remaining = this._queue.length;
+    while (remaining-- > 0) {
+      const entry = this._queue.shift()!;
+      try {
+        entry.fn.apply(entry.context || entry.fn, entry.args || []);
+      } catch (error) {
+        this._scheduleFlush();
+        throw error;
+      }
+    }
   }
 }
