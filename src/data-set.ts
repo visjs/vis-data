@@ -920,8 +920,6 @@ export class DataSet<
    * @returns Unordered array containing all distinct values. Items without specified property are ignored.
    */
   public distinct<T extends string>(prop: T): unknown[] {
-    // SameValueZero identity, matching DataStream.distinct: 1 and "1" (or 0
-    // and false) are distinct values, while NaN is returned only once.
     const values = new Set<unknown>();
 
     for (const item of this._data.values()) {
