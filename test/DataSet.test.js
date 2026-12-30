@@ -618,6 +618,22 @@ describe("DataSet", function () {
       const distinctValues = dataset.distinct("val");
       expect(distinctValues).toEqual([1, 2, 3]);
     });
+
+    it("does not conflate values of different types", function ({ expect }) {
+      const dataset = new DataSet([
+        { val: 1 },
+        { val: "1" },
+        { val: 0 },
+        { val: false },
+        { val: null },
+      ]);
+      expect(dataset.distinct("val")).toEqual([1, "1", 0, false, null]);
+    });
+
+    it("returns NaN only once", function ({ expect }) {
+      const dataset = new DataSet([{ val: NaN }, { val: NaN }, { val: 1 }]);
+      expect(dataset.distinct("val")).toEqual([NaN, 1]);
+    });
   });
 
   describe("getDataSet", function () {
