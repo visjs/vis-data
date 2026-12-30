@@ -203,6 +203,23 @@ describe("DataSet", function () {
     }, "duplicate id throws error").toThrow(Error);
   });
 
+  it("add should not partially apply an array with duplicate ids", function ({
+    expect,
+  }) {
+    const dataset = new DataSet([{ id: 1 }]);
+    const added = [];
+    dataset.on("add", function (event, properties) {
+      added.push(properties.items);
+    });
+
+    expect(function () {
+      dataset.add([{ id: 2 }, { id: 3 }, { id: 2 }]);
+    }).toThrow(Error);
+    expect(dataset.getIds()).toEqual([1]);
+    expect(dataset.length).toBe(1);
+    expect(added).toEqual([]);
+  });
+
   it("should queue and flush changes", function ({ expect }) {
     const options = { queue: true };
     const dataset = new DataSet(
