@@ -907,29 +907,18 @@ export class DataSet<
    * @returns Unordered array containing all distinct values. Items without specified property are ignored.
    */
   public distinct<T extends string>(prop: T): unknown[] {
-    const data = this._data;
-    const itemIds = [...data.keys()];
-    const values: unknown[] = [];
-    let count = 0;
+    // SameValueZero identity, matching DataStream.distinct: 1 and "1" (or 0
+    // and false) are distinct values, while NaN is returned only once.
+    const values = new Set<unknown>();
 
-    for (let i = 0, len = itemIds.length; i < len; i++) {
-      const id = itemIds[i];
-      const item = data.get(id);
+    for (const item of this._data.values()) {
       const value = (item as any)[prop];
-      let exists = false;
-      for (let j = 0; j < count; j++) {
-        if (values[j] == value) {
-          exists = true;
-          break;
-        }
-      }
-      if (!exists && value !== undefined) {
-        values[count] = value;
-        count++;
+      if (value !== undefined) {
+        values.add(value);
       }
     }
 
-    return values;
+    return [...values];
   }
 
   /**
