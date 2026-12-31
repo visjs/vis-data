@@ -254,7 +254,7 @@
     "git-authors-cli": "1.0.54",
     "husky": "9.1.7",
     "lint-staged": "17.7.1",
-    "oxfmt": "0.84.0",
+    "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
     "oxlint-tsgolint": "7.1.2000",
     "semantic-release": "26.0.2",
